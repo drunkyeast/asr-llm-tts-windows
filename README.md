@@ -1,26 +1,39 @@
 ## 环境部署
+
 ### 前期准备
 
-下载 [Ollama](https://ollama.com/download) ，打开 PowerShell
+Windows
+
+下载 [ffmpeg](https://ffmpeg.org/download.html) 并加入环境变量, 选择
+Windows builds from gyan.dev ，选择 ffmpeg-git-essentials.7z。
+解压后将 bin 加入环境变量 PATH 中
+
+
+下载 [Ollama](https://ollama.com/download) ，打开 PowerShell 下载一个非思考模型
+
 ```PowerShell
-ollama run qwen2.5:0.5b
+ollama run qwen3:4b-instruct
 ```
 
-安装 [Anaconda(清华源)](https://mirrors.tuna.tsinghua.edu.cn/anaconda/archive/)， 下载 Anaconda3-2025.06 版本
+ [Miniconda(清华源)](https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/)， 下载 Miniconda3-py313_25.5.1-1-Windows-x86_64.exe 版本，安装时勾选 `Add Miniconda3 to my PATH environment variable`
 
-加入系统环境 PATH， 右键 `win` -> 系统 -> 高级系统设置 -> 环境变量 -> 系统变量 - `Path`
-```
-C:\ProgramData\anaconda3
-C:\ProgramData\anaconda3\Scripts
-C:\ProgramData\anaconda3\Library\bin
-```
+打开 PowerShell ，如果想要在 PowerShell 使用 conda ，执行以下。若不执行，后续操作需要在 Anaconda PowerShell Prompt 中进行
 
-打开 PowerShell
 ```PowerShell
 Set-ExecutionPolicy RemoteSigned -Scope CurrentUser
 conda init
+```
+
+加入信任链接，安装虚拟环境，配置镜像源
+
+```PowerShell
+conda tos accept --override-channels --channel  https://repo.anaconda.com/pkgs/main
+conda tos accept --override-channels --channel  https://repo.anaconda.com/pkgs/r
+conda tos accept --override-channels --channel  https://repo.anaconda.com/pkgs/msys2
+
 conda create -n llmspeech python=3.10 -y
 conda activate llmspeech
+
 python -m pip install -i https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple --upgrade pip
 pip config set global.index-url https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple
 conda config --add channels https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/free/
@@ -32,10 +45,9 @@ conda upgrade pip
 
 ```
 
-
-
-SenseVoice 下载，配置环境，运行 python 脚本自动下载模型,等待显示成功。默认下载模型位置为 `C:\Users\ys\.cache\modelscope\hub\models\iic`，
+SenseVoice 下载，配置环境，运行 python 脚本自动下载模型,等待显示成功。默认下载模型位置为 `.cache\modelscope\hub\models\iic`，
 其中 `speech_fsmn_vad_zh-cn-16k-common-pytorch` 是 AuroModel 类的 `vad_model` 参数, `SenseVoiceSmall` 是 AuroModel 类的 `model` 参数。
+
 ```
 git clone https://github.com/FunAudioLLM/SenseVoice.git
 conda create -n sensevoice python=3.10 -y
@@ -43,7 +55,9 @@ conda activate sensevoice
 cd SenseVoice
 pip install -r requirements.txt
 pip install fastapi uvicorn aiofiles
+
 python
+
 try:
     from funasr import AutoModel
     from funasr.utils.postprocess_utils import rich_transcription_postprocess
