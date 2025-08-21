@@ -1,6 +1,6 @@
 ## 环境部署
 
-### 前期准备
+### 1. 前期准备
 
 Windows
 
@@ -18,6 +18,8 @@ ollama run qwen3:qwen3:0.6b
 ollama run qwen3:4b-instruct
 ollama run qwen3:32b-q8_0
 ```
+
+### 2. 安装环境
 
  [Miniconda(清华源)](https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/)， 下载 Miniconda3-py313_25.5.1-1-Windows-x86_64.exe 版本，安装时勾选 `Add Miniconda3 to my PATH environment variable`
 
@@ -50,6 +52,8 @@ conda upgrade pip
 
 ```
 
+### 3. 安装 SenseVoice
+
 SenseVoice 下载，配置环境，运行 python 脚本自动下载模型,等待显示成功。默认下载模型位置为 `.cache\modelscope\hub\models\iic`，
 其中 `speech_fsmn_vad_zh-cn-16k-common-pytorch` 是 AuroModel 类的 `vad_model` 参数, `SenseVoiceSmall` 是 AuroModel 类的 `model` 参数。
 
@@ -59,14 +63,35 @@ conda create -n sensevoice python=3.10 -y
 conda activate sensevoice
 cd SenseVoice
 pip install -r requirements.txt
-python demo1.py
 ```
-如果成功被翻译，说明模型下载成功。
+
+检测是否安装成功
+```python
+try:
+    from funasr import AutoModel
+    from funasr.utils.postprocess_utils import rich_transcription_postprocess
+    model_dir = "iic/SenseVoiceSmall"
+    model = AutoModel(disable_update=True,model=model_dir,trust_remote_code=True,remote_code="./model.py",vad_model="fsmn-vad",vad_kwargs={"max_single_segment_time": 30000},device="cuda:0",)
+    res = model.generate(input=f"{model.model_path}/example/zh.mp3",cache={},language="auto",use_itn=True,batch_size_s=60,merge_vad=True,merge_length_s=15,)
+    text = rich_transcription_postprocess(res[0]["text"])
+    print(text)
+    if text == "开放时间早上9点至下午5点。":
+        for i in range(10):
+            print("SenseVoice\n")
+        print(" 🌟 \033[92m环境配置成功！模型下载成功！\033[0m🌟")
+    else:
+        for i in range(10):
+            print("SenseVoice\n")
+        print("\033[91m环境或模型下载失败！\033[0m")
+except Exception as e:
+    print(" \033[91m环境或模型下载失败！\033[0m")
+    print("错误信息：", e)
+```
+
+应该可以运行 demo_sensevoice.py
 
 
-
-
-
+### 4. 安装 CosyVoice
 
 CosyVoice,默认下载模型位置在 pretrained_models/CosyVoice2-0.5B
 
@@ -78,9 +103,35 @@ conda create -n cosyvoice -y python=3.10
 conda activate cosyvoice
 conda install -y -c conda-forge pynini==2.1.5
 pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/ --trusted-host=mirrors.aliyun.com
-python
+```
+其中 onnxruntime 需要连接微软相关网站，镜像站没有。pytorch 可以安装 cpu 版本，速度会慢。
+
+下载 CosyVoice2-0.5B 模型
+```python
 from modelscope import snapshot_download
 snapshot_download('iic/CosyVoice2-0.5B', local_dir='pretrained_models/CosyVoice2-0.5B')
+```
 
+检测是否安装成功
+```python
+try:    
+    import sys
+    sys.path.append('third_party/Matcha-TTS')
+    from cosyvoice.cli.cosyvoice import CosyVoice, CosyVoice2
+    from cosyvoice.utils.file_utils import load_wav
+    import torchaudio
+    cosyvoice = CosyVoice2('pretrained_models/CosyVoice2-0.5B', load_jit=False, load_trt=False, load_vllm=False, fp16=False)
+    prompt_speech_16k = load_wav('./asset/zero_shot_prompt.wav', 16000)
+    for i, j in enumerate(cosyvoice.inference_zero_shot('收到好友从远方寄来的生日礼物，那份意外的惊喜与深深的祝福让我心中充满了甜蜜的快乐，笑容如花儿般绽放。', '希望你以后能够做的比我还好呦。', prompt_speech_16k, stream=False)):
+        torchaudio.save('zero_shot_{}.wav'.format(i), j['tts_speech'], cosyvoice.sample_rate)
+    for i in range(10):
+        print("CosyVoice2\n")
+    print(" 🌟 \033[92m环境配置成功！模型下载成功！\033[0m🌟")
+except Exception as e:
+    print(" \033[91m环境或模型下载失败！\033[0m")
+    print("错误信息：", e)
 
 ```
+把 CosyVoice重命名为 CosyVoice2, 然后把里面的 cosyvoice 文件夹复制到 LLMSpeech 根目录，应该可以运行 demo_cosyvoice.py
+
+至此， CosyVoice 还有一个小问题，就是无法断网运行。将 asset/wetext.py 覆盖复制到 wetext 包，参考路径 `C:\Users\scien\miniconda3\envs\cosyvoice\Lib\site-packages\wetext` 这样 wetext 就不会在每次启动时联网了
