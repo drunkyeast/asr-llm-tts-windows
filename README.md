@@ -65,6 +65,12 @@ cd SenseVoice
 pip install -r requirements.txt
 ```
 
+如果有英伟达显卡，最好使用 CUDA,这个命令在 CosyVoice 中也有
+
+```
+pip install torch==2.3.1+cu121 torchaudio==2.3.1+cu121 -f https://download.pytorch.org/whl/torch_stable.html
+```
+
 检测是否安装成功
 ```python
 try:

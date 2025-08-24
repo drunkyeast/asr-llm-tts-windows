@@ -12,7 +12,6 @@ model = AutoModel(
     remote_code="./SenseVoice/model.py",
     vad_model=model_dir + "/speech_fsmn_vad_zh-cn-16k-common-pytorch",
     vad_kwargs={"max_single_segment_time": 30000},
-    # device="cpu",
     device="cuda:0",
 )
 
@@ -22,7 +21,7 @@ res = model.generate(
     language="auto", 
     use_itn=True,
     batch_size_s=60,
-    merge_vad=True,  #
+    merge_vad=True, 
     merge_length_s=15,
 )
 text = rich_transcription_postprocess(res[0]["text"])
