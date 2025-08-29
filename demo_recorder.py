@@ -1,4 +1,4 @@
-import sounddevice as sd
+import sounddevice
 from scipy.io.wavfile import write
 from pynput.keyboard import Listener, Key
 import threading
@@ -19,7 +19,7 @@ def start_recording():
         print("\n开始录音... (松开F8停止)")
         is_recording = True
         # 创建音频流
-        stream = sd.InputStream(samplerate=samplerate, channels=channels, dtype='int16')
+        stream = sounddevice.InputStream(samplerate=samplerate, channels=channels, dtype='int16')
         recording_data = []
         stream.start()
         # 持续读取音频数据
@@ -48,7 +48,7 @@ def on_press(key):
     print(f"按下键: {key}")
     try:
         # 两种方式检测F8键
-        if key == Key.f8 or (hasattr(key, 'vk') and key.vk == 119):
+        if key == Key.f8:
             if not is_recording:
                 threading.Thread(target=start_recording, daemon=True).start()
     except Exception as e:
@@ -58,7 +58,7 @@ def on_release(key):
     """按键松开事件"""
     print(f"松开键: {key}")
     try:
-        if key == Key.f8 or (hasattr(key, 'vk') and key.vk == 119):
+        if key == Key.f8:
             stop_recording()
     except Exception as e:
         print(f"释放处理错误: {e}")
