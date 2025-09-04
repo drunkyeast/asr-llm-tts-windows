@@ -140,4 +140,10 @@ except Exception as e:
 ```
 把 CosyVoice重命名为 CosyVoice2, 然后把里面的 cosyvoice 文件夹复制到 LLMSpeech 根目录，应该可以运行 demo_cosyvoice.py
 
-至此， CosyVoice 还有一个小问题，就是无法断网运行。将 asset/wetext.py 覆盖复制到 wetext 包，参考路径 `C:\Users\scien\miniconda3\envs\cosyvoice\Lib\site-packages\wetext` 这样 wetext 就不会在每次启动时联网了
+至此， CosyVoice 还有一个小问题，就是无法断网运行。将 asset/py/wetext.py 覆盖复制到 wetext 包，参考路径 `C:\Users\scien\miniconda3\envs\cosyvoice\Lib\site-packages\wetext` 这样 wetext 就不会在每次启动时联网了
+
+### 5. 安装 KeymouseGo5.1.1
+
+```powershell
+git clone https://github.com/ashurajo/KeymouseGo5.1.1.git
+```

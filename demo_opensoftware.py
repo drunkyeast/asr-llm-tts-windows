@@ -56,12 +56,13 @@ if __name__ == "__main__":
     # 示例：打开记事本
     notepad_path = "C:\Program Files\Tencent\Weixin\Weixin.exe"  # 系统程序可直接使用文件名
     open_application(notepad_path)
+    open_application(notepad_path)
     
     # 等待5秒
     time.sleep(5)
     
     # 示例：关闭记事本
-    close_application("C:\Program Files\Tencent\Weixin\Weixin.exe")
+    close_application("Weixin.exe")
     
     # 示例：打开自定义应用程序（请替换为实际路径）
     # custom_app_path = r"C:\Program Files\SomeApplication\app.exe"

@@ -1,6 +1,7 @@
 import requests
 import json
 import re
+import itertools
 
 
 class OllamaClinet:
@@ -9,7 +10,7 @@ class OllamaClinet:
             self, 
             host="localhost", 
             port="11434", 
-            model="qwen3:14b", 
+            model="qwen3:4b-instruct", 
             keep_alive=300,
             think=False, 
             temperature=0.6, 
@@ -18,7 +19,7 @@ class OllamaClinet:
             top_k=20,
             repeat_penalty=1,
             is_default_options=True,
-            clean_markdown=True
+            clean_markdown=False
             ):
         self.url = "http://" + host + ":" + port + "/api/chat"
         self.model = model
@@ -87,12 +88,13 @@ class OllamaClinet:
         messages.append({"role": "user", "content": user_prompt})
         return self._stream_response(messages)
     
-    def single_chat_print(self, user_prompt, system_prompt=''):
+    def single_chat_print(self, user_prompt, system_prompt='', is_printing=True):
         """单论对话返回一个字符串"""
         generator = self.single_chat(user_prompt, system_prompt)
         all_response = ''
         for chunk in generator:
-            print(chunk, end="", flush=True)
+            if is_printing:
+                print(chunk, end="", flush=True)
             all_response += chunk
         return all_response
     
@@ -105,25 +107,71 @@ class OllamaClinet:
         self.history.append({"role": "user", "content": user_prompt})
         return self._stream_response(self.history, add_history=True)
     
-    def chat_print(self, user_prompt, system_prompt=''):
+    def chat_print(self, user_prompt, system_prompt='', is_printing=True):
         """连续对话返回一个字符串"""
         generator = self.chat(user_prompt, system_prompt)
         all_response = ''
         for chunk in generator:
-            print(chunk, end="", flush=True)
+            if is_printing:
+                print(chunk, end="", flush=True)
             all_response += chunk
         return all_response
 
 
+class NaturalLanguageProcessing:
+    def __init__(
+            self,
+            system_name='小智',
+            # 可扩展，更换 openai 需要手写一个客户端，使用格式需要与 OllamaClient 相同
+            llm_client=OllamaClinet
+            ):
+        self.system_name = system_name
+        # 实例化 llm_client
+        self.llm_client = llm_client()
+
+    def _merger(self, response, is_printing=False):
+        # 合并token长度
+        tokens = 0
+        # 分为两级合并, 短一点比较适合 CosyVoice 输出语音
+        tokens_1 = 8
+        tokens_2 = 14
+        chunks = ''
+        for chunk in response:
+            if is_printing:
+                print(chunk, end="", flush=True)
+            tokens += 1
+            chunks += chunk
+            if tokens >= tokens_2 and chunk and chunk[-1] in {' ', '：', ':', '、', '”', '）', ')'}:
+                yield(chunks)
+                chunks = ''
+                tokens = 0
+            elif tokens >= tokens_1 and chunk and chunk[-1] in {'\n', ';', '。', '；', ',', '，', '！', '!', '?', '？'}:
+                yield(chunks)
+                chunks = ''
+                tokens = 0
+
+    def _choice_mode(self, input_text):
+        if input_text.startswith("你好小智"):
+            return self._instruction_mode(input_text)
+        else:
+            return self._chat_mode(input_text)
+    
+    def _instruction_mode(self, input_text):
+        response = self.llm_client.chat(input_text, system_prompt='进入指令模式')
+        return response
+    
+    def _chat_mode(self, input_text):
+        response = self.llm_client.chat(input_text, system_prompt='进入对话模式')
+        return response
+
+
+    def print_something(self):
+        response = self._choice_mode("你好，写一篇文章,100字。")
+        response_merge = self._merger(response)
+        for chunk in response_merge:
+            print(chunk)
+
+
 if __name__ == "__main__":
-    chat = OllamaClinet()
-    chat.chat_print("使用markdown格式写一篇文章,要用 - 条列举")
-    print('---')
-    print('---')
-    chat.chat_print("记住B=20，回复收到", system_prompt='A=100')
-    print('---')
-    print('---')
-    chat.chat_print("A第一次多少，第二次多少？哪个是正确的？按照你收到信息的时间顺序回答我，不要废话", system_prompt='')
-    print('---')
-    print('---')
-    chat.chat_print("很好，退下吧，不要废话", system_prompt='')
+    chat = NaturalLanguageProcessing()
+    chat.print_something()
