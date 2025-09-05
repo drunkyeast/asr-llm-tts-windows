@@ -4,11 +4,24 @@ from pynput.keyboard import Listener, Key, KeyCode
 import threading
 import time
 import numpy
+import os
+
+from get_filenames import GetFilename
 
 class AudioRecorder:
     """音频录制类，支持自定义按键控制录音开始和停止"""
     
-    def __init__(self, samplerate=44100, channels=1, output_file="recording.wav", record_key=Key.f8):
+    def __init__(
+            self, 
+            samplerate=44100, 
+            channels=1, 
+            filename="", 
+            record_key=Key.f8, 
+            use_exit_key=True, 
+            exit_key=Key.esc,
+            enable_print=True,
+            delete_recording=True
+            ):
         """初始化录音参数
         Args:
             samplerate: 采样率
@@ -20,17 +33,30 @@ class AudioRecorder:
         """
         self.samplerate = samplerate
         self.channels = channels
-        self.output_file = output_file
+        self.output_file = filename
+        self.use_get_filename = False
+        if self.output_file:
+            self.use_get_filename = False
+        else:
+            self.use_get_filename = True
         self.record_key = record_key  # 控制录音的按键
+        self.exit_key = exit_key  # 退出程序的按键
         self.is_recording = False
         self.recording_data = None
         self.stream = None  # 音频流对象
         self.listener = None  # 键盘监听器
-        
+        self.recording_filename = GetFilename("temps/recording_", ".wav")
+        self.use_exit_key = use_exit_key
+        self.exit_key = exit_key
+        self.enable_print = enable_print
+        self.delete_recording = delete_recording
+        self.filenames = []
+
     def start_recording(self):
         """开始录音"""
         if not self.is_recording:
-            print(f"开始录音... (松开{self._get_key_name()}停止)")
+            if self.enable_print:
+                print(f"开始录音... (松开{self._get_key_name()}停止)")
             self.is_recording = True
             # 创建音频流
             self.stream = sounddevice.InputStream(
@@ -54,10 +80,15 @@ class AudioRecorder:
             if self.stream:
                 self.stream.stop()
                 self.stream.close()
-            print("录音已停止，正在保存...")
+            if self.enable_print:
+                print("录音已停止，正在保存...")
             # 合并录音数据并保存
+            if self.use_get_filename:
+                self.output_file = self.recording_filename.get_filename()
             write(self.output_file, self.samplerate, numpy.concatenate(self.recording_data))
-            print(f"保存完成: {self.output_file}")
+            if self.enable_print:
+                print(f"保存完成: {self.output_file}")
+            self.filenames.append(self.output_file)
 
     def _get_key_name(self):
         """获取按键的名称，用于友好提示"""
@@ -72,17 +103,26 @@ class AudioRecorder:
         # 打印按键信息用于调试
         # print(f"按下键: {key}")
         try:
-            # 检测控制键
-            if key == self.record_key and not self.is_recording:
-                print(f"按下键: {key}")
+            if key == self.record_key:
                 threading.Thread(target=self.start_recording, daemon=True).start()
         except Exception as e:
             print(f"按键处理错误: {e}")
 
     def on_release(self, key):
         """按键松开事件处理"""
-        # print(f"松开键: {key}")
+        # if self.enable_print:
+        #     print(f"松开键: {key}")
         try:
+            if self.use_exit_key and key == self.exit_key:
+                if self.delete_recording:
+                    for filename in self.filenames:
+                        os.remove(filename)
+                    if self.enable_print:
+                        print("退出程序，已删除所有录音文件")
+                elif self.enable_print:
+                    print("退出程序")
+
+                return False  # 返回False停止监听
             if key == self.record_key:
                 self.stop_recording()
         except Exception as e:
@@ -91,12 +131,16 @@ class AudioRecorder:
     def start_listening(self):
         """开始监听键盘事件"""
         key_name = self._get_key_name()
-        print(f"按{key_name}开始录音，松开{key_name}停止录音")
+        if self.enable_print :
+            print(f"按{key_name}开始录音，松开{key_name}停止录音", end="")
+        if self.use_exit_key:
+            print(f",按{self.exit_key.name}退出程序")
+        else:
+            print()
         
         with Listener(on_press=self.on_press, on_release=self.on_release) as self.listener:
             self.listener.join()
 
 if __name__ == "__main__":
-    filename = "recording.wav"
-    recorder = AudioRecorder(output_file=filename)
+    recorder = AudioRecorder()
     recorder.start_listening()
