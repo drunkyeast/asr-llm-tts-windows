@@ -50,7 +50,7 @@ class NaturalLanguageProcessing:
                 print("---")
 
     def print_something(self):
-        self._choice_mode("你好小智，为什么彩虹有七种颜色？")
+        self._choice_mode("小智，为什么彩虹有七种颜色？")
 
 
 if __name__ == "__main__":

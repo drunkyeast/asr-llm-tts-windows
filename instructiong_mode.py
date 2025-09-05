@@ -1,18 +1,19 @@
-import open_softwares
+from open_softwares import OpenSoftwares
 import time
 
 
 class InstructionMode:
     """传入实例,这个模式的回答就不要流式传输了"""
     def __init__(self, llm_client, input_text, system_prompt='', assistant_name=''):
-        """若改变指令映射,需要配置方法，需要修改系统提示词"""
+        """1. 若改变指令映射, 2. 需要配置方法，3. 需要修改系统提示词"""
         self.command_mapping = {
             '无法识别您的指令': self.instruction_error,
-            # 分割
+            # (1 / 3) 变更指令的地方
             '为您打开微信': self.open_wechat,
             '为您关闭微信': self.close_wechat,
         }
 
+        self.control = OpenSoftwares()
         self.assistant_name = assistant_name
         self.llm_client = llm_client
         self.input_text = input_text
@@ -52,12 +53,12 @@ class InstructionMode:
     def instruction_error(self):
         print('指令无法识别')
         return False
-
+    # (2 / 3) 配置指令方法的地方
     def open_wechat(self):
-        open_softwares.open_application(r'C:\Program Files\Tencent\Weixin\Weixin.exe')
+        self.control.open_application(r'C:\Program Files\Tencent\Weixin\Weixin.exe')
         return True
     def close_wechat(self):
-        open_softwares.close_application('Weixin.exe')
+        self.control.close_application('Weixin.exe')
         return True
     
 if __name__ == "__main__":
@@ -70,3 +71,4 @@ if __name__ == "__main__":
     input_text = "为我关闭微信"
     instruction_mode.input_text = input_text
     instruction_mode.run()
+    print(llm_client.history)

@@ -1,0 +1,48 @@
+{
+  scripts: [
+    {
+      delay: 504,
+      event_type: "EK",
+      action_type: "key down",
+      action: [
+        91,
+        "Lwin",
+        1,
+      ],
+      type: "event",
+    },
+    {
+      delay: 104,
+      event_type: "EK",
+      action_type: "key up",
+      action: [
+        91,
+        "Lwin",
+        1,
+      ],
+      type: "event",
+    },
+    {
+      delay: 577,
+      event_type: "EK",
+      action_type: "key down",
+      action: [
+        91,
+        "Lwin",
+        1,
+      ],
+      type: "event",
+    },
+    {
+      delay: 111,
+      event_type: "EK",
+      action_type: "key up",
+      action: [
+        91,
+        "Lwin",
+        1,
+      ],
+      type: "event",
+    },
+  ],
+}

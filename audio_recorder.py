@@ -5,17 +5,18 @@ import threading
 import time
 import numpy
 
-class AudioRecorder0:
+class AudioRecorder:
     """音频录制类，支持自定义按键控制录音开始和停止"""
     
     def __init__(self, samplerate=44100, channels=1, output_file="recording.wav", record_key=Key.f8):
         """初始化录音参数
-        
         Args:
             samplerate: 采样率
             channels: 声道数
             output_file: 输出文件名
             record_key: 控制录音的按键，默认为F8
+            自定义为F9键 record_key=Key.f9
+            自定义为字母键，例如"r"键 record_key=KeyCode.from_char('r')
         """
         self.samplerate = samplerate
         self.channels = channels
@@ -96,15 +97,6 @@ class AudioRecorder0:
             self.listener.join()
 
 if __name__ == "__main__":
-    # 示例用法
-    # 1. 使用默认的F8键
-    recorder = AudioRecorder0(output_file="my_recording.wav")
-    
-    # 2. 自定义为F9键
-    # recorder = AudioRecorder(output_file="my_recording.wav", record_key=Key.f9)
-    
-    # 3. 自定义为字母键，例如"r"键
-    # recorder = AudioRecorder(output_file="my_recording.wav", record_key=KeyCode.from_char('r'))
-    
+    filename = "recording.wav"
+    recorder = AudioRecorder(output_file=filename)
     recorder.start_listening()
-    
