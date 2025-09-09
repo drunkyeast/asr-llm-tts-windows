@@ -113,6 +113,7 @@ class AudioRecorder:
         # if self.enable_print:
         #     print(f"松开键: {key}")
         try:
+            # 退出程序,需要删除文件
             if self.use_exit_key and key == self.exit_key:
                 if self.delete_recording:
                     for filename in self.filenames:

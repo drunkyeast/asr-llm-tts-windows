@@ -5,6 +5,9 @@ import logging
 from contextlib import contextmanager
 import tqdm
 from functools import wraps
+from pathlib import Path
+
+from get_filenames import GetFilename
 
 class CosyVoiceWrapper:
     def __init__(
@@ -18,12 +21,14 @@ class CosyVoiceWrapper:
             default_text='',
             default_text_path='assets/texts/test.txt',
             prompt_text='',
-            prompt_text_path='assets\prompts\康辉01.txt',
-            prompt_audio_path='assets\prompts\康辉01.wav'
+            prompt_path='assets/prompts',
+            prompt_text_file='康辉01.txt',
+            prompt_audio_file='康辉01.wav',
+            delete_audio=False
             ):
         """
         如果直接输入text，则忽略text_path内容
-        如果直接输入prompt_text，则忽略prompt_text_path内容，不过感觉prompt_text完全用不上
+        如果直接输入prompt_text，则忽略prompt_text_file内容，不过感觉prompt_text完全用不上
         """
         self.model_path = model_path
         self.show_logs = show_logs
@@ -34,16 +39,53 @@ class CosyVoiceWrapper:
         self.default_text = default_text
         self.default_text_path = default_text_path
         self.prompt_text = prompt_text
-        self.prompt_text_path = prompt_text_path
-        self.prompt_audio_path = prompt_audio_path
+        # 找到prompt文件夹
+        self.prompt_path = prompt_path
+        self.prompt_text_file = prompt_text_file
+        self.prompt_audio_file = prompt_audio_file
+        self.get_filename = GetFilename("temps/cosyvoice_", ".wav")
+        self.delete_audio = delete_audio
+        # 所有的生成的文件
+        self.filenames = []
+        # 获取prompts文件夹下的所有文件
+        self.prompt_files = []
+        # 可用的prompts
+        self.prompts = []
+        
         
         # 根据参数配置日志和警告
         self._configure_logging()
         self._configure_warnings()
+
+        # 初始化prompts
+        self._initialize_prompt_files()
         
         # 导入并初始化模型
         self.cosyvoice = self._initialize_model()
+        # 初始化提示词文件
         self._initialize_prompt()
+
+    def _initialize_prompt_files(self):
+        """
+        读取文件夹内的所有prompt文件
+        """
+        foder_path = Path(self.prompt_path)
+        self.prompt_files = [f.name for f in foder_path.iterdir() if f.is_file()]   
+        # 找到所有txt文件的文件名
+        txt_files = set()
+        for file in self.prompt_files:
+            if file.lower().endswith('.txt'):
+                core_name = file[:-4].strip()
+                txt_files.add(core_name)
+        
+        # 检查是否有对应的wav文件,并加入prompts列表
+        for file in self.prompt_files:
+            if file.lower().endswith('.wav'):
+                core_name = file[:-4].strip()
+                if core_name in txt_files:
+                    self.prompts.append(core_name)
+                    
+
         
     def _configure_logging(self):
         if not self.show_logs:
@@ -60,8 +102,11 @@ class CosyVoiceWrapper:
             warnings.filterwarnings("default")
 
     def _initialize_prompt(self):
+        """
+        读取一个prompt的txt文件
+        """
         if self.prompt_text == '':
-            with open(self.prompt_text_path, 'r', encoding='utf-8') as f:
+            with open(self.prompt_path + "/" + self.prompt_text_file, 'r', encoding='utf-8') as f:
                 self.prompt_text = f.read()
     
     def _initialize_model(self):
@@ -109,7 +154,7 @@ class CosyVoiceWrapper:
         import torchaudio
         
         # 加载提示音频
-        prompt_speech_16k = load_wav(self.prompt_audio_path, 16000)
+        prompt_speech_16k = load_wav(self.prompt_path + "/" + self.prompt_audio_file, 16000)
 
         if text_path == '':
             text_path = self.default_text_path
@@ -128,23 +173,32 @@ class CosyVoiceWrapper:
             # 保存生成的音频
             output_files = []
             for i, result in enumerate(results):
-                output_path = f"temps/output_{i}.wav"
+                output_path = self.get_filename.get_filename()
                 torchaudio.save(output_path, result['tts_speech'], self.cosyvoice.sample_rate)
                 output_files.append(output_path)
                 
                 # 只有允许print时才输出
                 if self.show_print:
                     print(f"已保存音频文件: {output_path}")
+                self.filenames.append(output_path)
 
         return output_files
+    
+    def __del__(self):
+        if self.delete_audio:
+            for file in self.filenames:
+                os.remove(file)
 
 # 使用示例
 if __name__ == "__main__":
     # 初始化模型
     cosyvoice = CosyVoiceWrapper(show_tqdm=False, show_print=False, show_logs=False, show_warnings=False)
-
+    print(cosyvoice.prompts)
     # 生成音频
     files = cosyvoice.generate_audio()
     
     print(f"所有音频生成完成，共生成 {len(files)} 个文件")
-    print(files)
+    print(f"检测到可用的音色库:{files}")
+    del cosyvoice
+    print("模型已删除")
+    
