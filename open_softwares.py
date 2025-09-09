@@ -4,10 +4,13 @@ import subprocess
 import psutil  # 需要安装：pip install psutil
 import webbrowser
 import pyautogui
+import logging
+import warnings
 
 class OpenSoftwares:
-    def __init__(self):
-        pass
+    def __init__(self, show_logs=False, show_warnings=False):
+        self.show_logs = show_logs
+        self.show_warnings = show_warnings
 
     def open_application(self,app_path, args=None, maximize_window=False):
         try:
@@ -72,9 +75,27 @@ class OpenSoftwares:
         # 模拟按下F11进入全屏
         pyautogui.press('f11')
 
-    def keymousego(self, script_path):
-        subprocess.run(["python", "KeymouseGo/KeymouseGo.py", script_path], check=True)
-
+    def keymousego(self, script_path, show_logs=False, show_warnings=False):
+        """
+        执行KeymouseGo脚本
+        """
+        self.show_logs = show_logs
+        self.show_warnings = show_warnings
+        if self.show_logs:
+            subprocess.run(["python", "KeymouseGo/KeymouseGo.py", script_path], check=True)
+        elif self.show_warnings:
+            subprocess.run(
+                ["python", "KeymouseGo/KeymouseGo.py", script_path],
+                check=True,
+                stdout=subprocess.DEVNULL,  # 屏蔽标准输出
+            )
+        else:
+            subprocess.run(
+                ["python", "KeymouseGo/KeymouseGo.py", script_path],
+                check=True,
+                stdout=subprocess.DEVNULL,  # 屏蔽标准输出
+                stderr=subprocess.DEVNULL   # 屏蔽错误输出
+            )
 
 
 if __name__ == "__main__":
@@ -88,5 +109,5 @@ if __name__ == "__main__":
 
     target_url = "https://www.baidu.com"
     open.open_website_fullscreen(target_url)
-    open.keymousego("asset/scripts/press_Lwin.json5")
+    open.keymousego("assets/scripts/press_Lwin.json5", show_logs=False, show_warnings=False)
     

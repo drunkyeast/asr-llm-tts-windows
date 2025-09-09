@@ -9,6 +9,7 @@ from pathlib import Path
 
 from get_filenames import GetFilename
 
+
 class CosyVoiceWrapper:
     def __init__(
             self, 
@@ -52,7 +53,6 @@ class CosyVoiceWrapper:
         # 可用的prompts
         self.prompts = []
         
-        
         # 根据参数配置日志和警告
         self._configure_logging()
         self._configure_warnings()
@@ -62,7 +62,7 @@ class CosyVoiceWrapper:
         
         # 导入并初始化模型
         self.cosyvoice = self._initialize_model()
-        # 初始化提示词文件
+        # 初始化提示词文件列表和提示词列表
         self._initialize_prompt()
 
     def _initialize_prompt_files(self):
@@ -85,8 +85,6 @@ class CosyVoiceWrapper:
                 if core_name in txt_files:
                     self.prompts.append(core_name)
                     
-
-        
     def _configure_logging(self):
         if not self.show_logs:
             # 禁用所有日志
@@ -116,10 +114,10 @@ class CosyVoiceWrapper:
         
         return CosyVoice2(self.model_path,load_jit=False,load_trt=False,load_vllm=False,fp16=False)
     
-    # 添加一个上下文管理器用于临时控制tqdm
     @contextmanager
     def _tqdm_controls(self):
         """
+        添加一个上下文管理器用于临时控制tqdm
         完全看不懂这这段代码，豆包写的
         """
         if not self.show_tqdm:
@@ -181,7 +179,6 @@ class CosyVoiceWrapper:
                 if self.show_print:
                     print(f"已保存音频文件: {output_path}")
                 self.filenames.append(output_path)
-
         return output_files
     
     def __del__(self):
@@ -196,7 +193,6 @@ if __name__ == "__main__":
     print(cosyvoice.prompts)
     # 生成音频
     files = cosyvoice.generate_audio()
-    
     print(f"所有音频生成完成，共生成 {len(files)} 个文件")
     print(f"检测到可用的音色库:{files}")
     del cosyvoice
