@@ -20,7 +20,15 @@ class AudioRecorder:
             use_exit_key=True, 
             exit_key=Key.esc,
             enable_print=True,
-            delete_recording=True
+            delete_recording=True,
+            is_recording_event: Event,
+            stt_stopped_event: Event,
+            nlp_stopped_event: Event,
+            tts_stopped_event: Event,
+            play_sound_stopped_event: Event,
+            exit_event: Event,
+            recording_filename_queue: Queue,
+            playmusic_filename_queue: Queue
             ):
         """初始化录音参数
         Args:
@@ -51,6 +59,16 @@ class AudioRecorder:
         self.enable_print = enable_print
         self.delete_recording = delete_recording
         self.filenames = []
+        # 队列什么的
+        self.is_recording_event = is_recording_event
+        self.stt_stopped_event = stt_stopped_event
+        self.nlp_stopped_event = nlp_stopped_event
+        self.tts_stopped_event = tts_stopped_event
+        self.playmusic_stopped_event = playmusic_stopped_event
+        self.exit_event = exit_event
+
+        self.recording_filename_queue = recording_filename_queue
+        self.playmusic_filename_queue = playmusic_filename_queue
 
     def start_recording(self):
         """开始录音"""
@@ -58,6 +76,24 @@ class AudioRecorder:
             if self.enable_print:
                 print(f"开始录音... (松开{self._get_key_name()}停止)")
             self.is_recording = True
+
+            # 通知其他线程录音开始
+            self.is_recording_event.set()
+
+            # 等待其他线程处理完成
+            # self.stt_stopped_event.wait()
+            # self.nlp_stopped_event.wait()
+            # self.tts_stopped_event.wait()
+            self.playmusic_stopped_event.wait()
+
+            # self.stt_stopped_event.clear()
+            # self.nlp_stopped_event.clear()
+            # self.tts_stopped_event.clear()
+            self.playmusic_stopped_event.clear()
+
+            # 推送录音开始提示音
+            self.playmusic_filename_queue.put(r"assets\waves\recording.wav")
+
             # 创建音频流
             self.stream = sounddevice.InputStream(
                 samplerate=self.samplerate, 
@@ -80,6 +116,10 @@ class AudioRecorder:
             if self.stream:
                 self.stream.stop()
                 self.stream.close()
+            
+            # 通知其他线程停止录音
+            self.is_recording_event.clear()
+
             if self.enable_print:
                 print("录音已停止，正在保存...")
             # 合并录音数据并保存
@@ -129,7 +169,7 @@ class AudioRecorder:
         except Exception as e:
             print(f"释放处理错误: {e}")
 
-    def start_listening(self):
+    def start(self):
         """开始监听键盘事件"""
         key_name = self._get_key_name()
         if self.enable_print :
@@ -142,6 +182,7 @@ class AudioRecorder:
         with Listener(on_press=self.on_press, on_release=self.on_release) as self.listener:
             self.listener.join()
 
+
 if __name__ == "__main__":
     recorder = AudioRecorder()
-    recorder.start_listening()
+    recorder.start()

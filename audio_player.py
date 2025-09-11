@@ -1,0 +1,139 @@
+import pygame
+import queue
+from queue import Queue
+from threading import Thread
+from threading import Event
+import time
+from pygame import mixer
+
+
+class AudioPlayer:
+    def __init__(
+            self, 
+            is_recording_event: Event, 
+            playmusic_stopped_event: Event, 
+            exit_event: Event, 
+            playmusic_filename_queue: Queue,
+            playeffect_filename_queue: Queue
+            ):
+        # 音频队列和停止事件
+        self.is_recording_event = is_recording_event
+        self.exit_event = exit_event
+        self.playmusic_stopped_event = playmusic_stopped_event
+        self.playmusic_filename_queue = playmusic_filename_queue
+        self.playeffect_filename_queue = playeffect_filename_queue
+
+        # 初始化pygame音频混合器
+        pygame.init()
+        mixer.init()
+        
+    def _play_loop(self):
+        """播放循环，处理队列中的音频文件"""
+        while not self.exit_event.is_set():
+            # 提示音循环
+            try:
+                # 注意一定要阻塞
+                filename = self.playeffect_filename_queue.get(block=False)
+                mixer.Sound(filename).play()
+                self.playeffect_filename_queue.task_done()
+            except queue.Empty:
+                pass
+
+            # 一般循环
+            if not self.is_recording_event.is_set():
+                try:
+                    # 使用非阻塞方式获取队列元素，设置超时避免无限阻塞
+                    filename = self.playmusic_filename_queue.get(timeout=0.1)
+                    # print(f"开始播放: {filename}")
+                    
+                    # 加载并播放音频
+                    mixer.music.load(filename)
+                    mixer.music.play()
+                    
+                    # 播放过程中检查是否需要停止
+                    while mixer.music.get_busy() and not self.is_recording_event.is_set() and not self.exit_event.is_set():
+                        time.sleep(0.01)
+                    # 播放完成后，标记任务完成
+                    self.playmusic_filename_queue.task_done()
+                    # 如果是因为停止事件而中断，清空队列
+                    if self.is_recording_event.is_set():
+                        mixer.music.stop()
+                        self._clear_queue(self.playmusic_filename_queue)
+                except queue.Empty:
+                    continue
+            else:
+                # 处于录音状态时短暂休眠，减少CPU占用
+                time.sleep(0.02)
+        mixer.music.stop()
+        self._clear_queue(self.playmusic_filename_queue)
+
+    def _clear_queue(self, queue: Queue):
+        """清空队列中的所有音频文件"""
+        while not queue.empty():
+            try:
+                queue.get_nowait()
+                queue.task_done()
+            except queue.Empty:
+                break
+        # 告诉主程序队列清空了，可以新一轮对话
+        self.playmusic_stopped_event.set()
+        # print("队列已清空")
+
+    def start(self):
+        """启动播放线程"""
+        self.play_thread = Thread(target=self._play_loop, daemon=True)
+        self.play_thread.start()
+    
+
+# 使用示例
+if __name__ == "__main__":
+    is_recording_event = Event()
+    playmusic_stopped_event = Event()
+    exit_event = Event()
+    playmusic_filename_queue = Queue() 
+    playeffect_filename_queue = Queue()
+    
+    # 模拟添加音频文件到队列
+    def add_audio_files(playmusic_filename_queue):
+        # 这里替换为你的WAV文件路径
+        for i in range(100):
+            # time.sleep(0.2)
+            playmusic_filename_queue.put(f"zero_shot_{i}.wav")
+
+    # 启动添加文件的线程
+    add_thread = Thread(target=add_audio_files, args=(playmusic_filename_queue,), daemon=True)
+    add_thread.start()
+
+    player = AudioPlayer(
+        is_recording_event=is_recording_event, 
+        playmusic_stopped_event=playmusic_stopped_event, 
+        exit_event=exit_event, 
+        playmusic_filename_queue=playmusic_filename_queue,
+        playeffect_filename_queue=playeffect_filename_queue
+        )
+    player.start()
+
+    # 演示：运行3秒后停止播放并清空队列
+    time.sleep(3)
+    is_recording_event.set()
+    playeffect_filename_queue.put(r"assets\waves\recording.wav")
+
+    time.sleep(0.3)
+    is_recording_event.clear()
+    player.playmusic_stopped_event.wait()
+    playmusic_stopped_event.set()
+
+    # 启动添加文件的线程
+    add_thread2 = Thread(target=add_audio_files, args=(playmusic_filename_queue,), daemon=True)
+    add_thread2.start()
+    print("add_audio_files 线程启动")
+
+    time.sleep(4)
+    exit_event.set()
+
+    # 等待播放线程结束
+    player.play_thread.join()
+    # 等待队列处理完成
+    player.playmusic_filename_queue.join()
+    print("所有任务处理完毕")
+
