@@ -112,6 +112,7 @@ class AudioRecorder:
         """停止录音并保存"""
         if self.is_recording:
             self.is_recording = False
+            time.sleep(0.02)
             if self.stream:
                 self.stream.stop()
                 self.stream.close()
@@ -176,11 +177,13 @@ class AudioRecorder:
         try:
             # 退出程序,需要删除文件
             if self.use_exit_key and key == self.exit_key:
+                self.exit_event.set()
                 if self.delete_recording:
                     for filename in self.filenames:
                         os.remove(filename)
                     if self.enable_print:
                         print("退出程序，已删除所有录音文件")
+
                 elif self.enable_print:
                     print("退出程序")
 
@@ -222,44 +225,77 @@ if __name__ == "__main__":
     playeffect_filename_queue = Queue()
 
     def stt():
+        was_interrupted = False
         while not exit_event.is_set():
-            if not is_recording_event.is_set():
-                time.sleep(0.1)
-                if is_recording_event.is_set():
+            if is_recording_event.is_set():
+                if not was_interrupted:
                     stt_stopped_event.set()
-            time.sleep(0.1)
+                    was_interrupted = True
+                time.sleep(0.01)
+                continue
+            else:
+                was_interrupted = False
+            time.sleep(0.01)
 
     def nlp():
+        was_interrupted = False
         while not exit_event.is_set():
-            if not is_recording_event.is_set():
-                time.sleep(0.1)
-                if is_recording_event.is_set():
+            if is_recording_event.is_set():
+                if not was_interrupted:
                     nlp_stopped_event.set()
-            time.sleep(0.1)
+                    was_interrupted = True
+                time.sleep(0.01)
+                continue
+            else:
+                was_interrupted = False
+            time.sleep(0.01)
 
     def tts():
+        was_interrupted = False
         while not exit_event.is_set():
-            if not is_recording_event.is_set():
-                time.sleep(0.1)
-                if is_recording_event.is_set():
+            if is_recording_event.is_set():
+                if not was_interrupted:
                     tts_stopped_event.set()
-            time.sleep(0.1)
+                    was_interrupted = True
+                time.sleep(0.01)
+                continue
+            else:
+                was_interrupted = False
+            time.sleep(0.01)
 
     def audioplayer():
+        was_interrupted = False
         while not exit_event.is_set():
             # 提示音循环
             try:
-                filename = playeffect_filename_queue.get(block=False)
-                print(filename)
-                time.sleep(0.1)
+                playeffect_filename_queue.get(block=False)
+                time.sleep(0.01)
+                playeffect_filename_queue.task_done()
             except queue.Empty:
                 pass
             # 一般循环
-            if not is_recording_event.is_set():
-                time.sleep(0.1)
+            if is_recording_event.is_set():
+                if not was_interrupted:
+                    playmusic_stopped_event.set()
+                    was_interrupted = True
+                time.sleep(0.01)
+                continue
+            else:
+                was_interrupted = False
+            try:
+                # 使用非阻塞方式获取队列元素，设置超时避免无限阻塞
+                playmusic_filename_queue.get(timeout=0.02)
+
+                # 在播放前再次检查录音状态
                 if is_recording_event.is_set():
                     playmusic_stopped_event.set()
-            time.sleep(0.1)
+                    was_interrupted = True
+                    continue
+                # 播放完成后，标记任务完成
+                playmusic_filename_queue.task_done()
+            except queue.Empty:
+                continue
+            time.sleep(0.01)
 
     recorder = AudioRecorder(
         is_recording_event=is_recording_event,
