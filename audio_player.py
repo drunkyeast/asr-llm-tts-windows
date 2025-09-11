@@ -43,7 +43,7 @@ class AudioPlayer:
             if not self.is_recording_event.is_set():
                 try:
                     # 使用非阻塞方式获取队列元素，设置超时避免无限阻塞
-                    filename = self.playmusic_filename_queue.get(timeout=0.1)
+                    filename = self.playmusic_filename_queue.get(timeout=0.02)
                     # print(f"开始播放: {filename}")
                     
                     # 加载并播放音频

@@ -5,6 +5,8 @@ import threading
 import time
 import numpy
 import os
+from threading import Event
+from queue import Queue
 
 from get_filenames import GetFilename
 
@@ -13,6 +15,19 @@ class AudioRecorder:
     
     def __init__(
             self, 
+            is_recording_event: Event,
+
+            stt_stopped_event: Event,
+            nlp_stopped_event: Event,
+            tts_stopped_event: Event,
+            playmusic_stopped_event: Event,
+
+            exit_event: Event,
+
+            recording_filename_queue: Queue,
+            playmusic_filename_queue: Queue,
+            playeffect_filename_queue: Queue,
+
             samplerate=44100, 
             channels=1, 
             filename="", 
@@ -21,14 +36,6 @@ class AudioRecorder:
             exit_key=Key.esc,
             enable_print=True,
             delete_recording=True,
-            is_recording_event: Event,
-            stt_stopped_event: Event,
-            nlp_stopped_event: Event,
-            tts_stopped_event: Event,
-            play_sound_stopped_event: Event,
-            exit_event: Event,
-            recording_filename_queue: Queue,
-            playmusic_filename_queue: Queue
             ):
         """初始化录音参数
         Args:
@@ -39,6 +46,18 @@ class AudioRecorder:
             自定义为F9键 record_key=Key.f9
             自定义为字母键，例如"r"键 record_key=KeyCode.from_char('r')
         """
+        # event
+        self.is_recording_event = is_recording_event
+        self.stt_stopped_event = stt_stopped_event
+        self.nlp_stopped_event = nlp_stopped_event
+        self.tts_stopped_event = tts_stopped_event
+        self.playmusic_stopped_event = playmusic_stopped_event
+        self.exit_event = exit_event
+        # 队列
+        self.recording_filename_queue = recording_filename_queue
+        self.playmusic_filename_queue = playmusic_filename_queue
+        self.playeffect_filename_queue = playeffect_filename_queue
+        # 音频参数
         self.samplerate = samplerate
         self.channels = channels
         self.output_file = filename
@@ -53,22 +72,13 @@ class AudioRecorder:
         self.recording_data = None
         self.stream = None  # 音频流对象
         self.listener = None  # 键盘监听器
-        self.recording_filename = GetFilename("temps/recording_", ".wav")
+        self.recording_filename = GetFilename(r"temps/recording_", ".wav")
         self.use_exit_key = use_exit_key
         self.exit_key = exit_key
         self.enable_print = enable_print
         self.delete_recording = delete_recording
         self.filenames = []
-        # 队列什么的
-        self.is_recording_event = is_recording_event
-        self.stt_stopped_event = stt_stopped_event
-        self.nlp_stopped_event = nlp_stopped_event
-        self.tts_stopped_event = tts_stopped_event
-        self.playmusic_stopped_event = playmusic_stopped_event
-        self.exit_event = exit_event
 
-        self.recording_filename_queue = recording_filename_queue
-        self.playmusic_filename_queue = playmusic_filename_queue
 
     def start_recording(self):
         """开始录音"""
@@ -80,19 +90,8 @@ class AudioRecorder:
             # 通知其他线程录音开始
             self.is_recording_event.set()
 
-            # 等待其他线程处理完成
-            # self.stt_stopped_event.wait()
-            # self.nlp_stopped_event.wait()
-            # self.tts_stopped_event.wait()
-            self.playmusic_stopped_event.wait()
-
-            # self.stt_stopped_event.clear()
-            # self.nlp_stopped_event.clear()
-            # self.tts_stopped_event.clear()
-            self.playmusic_stopped_event.clear()
-
             # 推送录音开始提示音
-            self.playmusic_filename_queue.put(r"assets\waves\recording.wav")
+            self.playeffect_filename_queue.put(r"assets\waves\recording.wav")
 
             # 创建音频流
             self.stream = sounddevice.InputStream(
@@ -116,9 +115,31 @@ class AudioRecorder:
             if self.stream:
                 self.stream.stop()
                 self.stream.close()
-            
+            print("1")
+            # 等待其他线程处理完成
+            self.stt_stopped_event.wait()
+            print("2")
+            self.nlp_stopped_event.wait()
+            print("3")
+            self.tts_stopped_event.wait()
+            print("4")
+            self.playmusic_stopped_event.wait()
+            print("5")
+
+            self.stt_stopped_event.clear()
+            print("6")
+            self.nlp_stopped_event.clear()
+            print("7")
+            self.tts_stopped_event.clear()
+            print("8")
+            self.playmusic_stopped_event.clear()
+            print("9")
+
             # 通知其他线程停止录音
             self.is_recording_event.clear()
+
+            # 推送录音结束提示音
+            self.playeffect_filename_queue.put(r"assets\waves\recorded.wav")
 
             if self.enable_print:
                 print("录音已停止，正在保存...")
@@ -184,5 +205,89 @@ class AudioRecorder:
 
 
 if __name__ == "__main__":
-    recorder = AudioRecorder()
-    recorder.start()
+
+    import queue
+
+    is_recording_event = Event()
+
+    stt_stopped_event = Event()
+    nlp_stopped_event = Event()
+    tts_stopped_event = Event()
+    playmusic_stopped_event = Event()
+
+    exit_event = Event()
+
+    recording_filename_queue = Queue()
+    playmusic_filename_queue = Queue()
+    playeffect_filename_queue = Queue()
+
+    def stt():
+        while not exit_event.is_set():
+            if not is_recording_event.is_set():
+                time.sleep(0.1)
+                if is_recording_event.is_set():
+                    stt_stopped_event.set()
+            time.sleep(0.1)
+
+    def nlp():
+        while not exit_event.is_set():
+            if not is_recording_event.is_set():
+                time.sleep(0.1)
+                if is_recording_event.is_set():
+                    nlp_stopped_event.set()
+            time.sleep(0.1)
+
+    def tts():
+        while not exit_event.is_set():
+            if not is_recording_event.is_set():
+                time.sleep(0.1)
+                if is_recording_event.is_set():
+                    tts_stopped_event.set()
+            time.sleep(0.1)
+
+    def audioplayer():
+        while not exit_event.is_set():
+            # 提示音循环
+            try:
+                filename = playeffect_filename_queue.get(block=False)
+                print(filename)
+                time.sleep(0.1)
+            except queue.Empty:
+                pass
+            # 一般循环
+            if not is_recording_event.is_set():
+                time.sleep(0.1)
+                if is_recording_event.is_set():
+                    playmusic_stopped_event.set()
+            time.sleep(0.1)
+
+    recorder = AudioRecorder(
+        is_recording_event=is_recording_event,
+        stt_stopped_event=stt_stopped_event,
+        nlp_stopped_event=nlp_stopped_event,
+        tts_stopped_event=tts_stopped_event,
+        playmusic_stopped_event=playmusic_stopped_event,
+        exit_event=exit_event,
+        recording_filename_queue=recording_filename_queue,
+        playmusic_filename_queue=playmusic_filename_queue,
+        playeffect_filename_queue=playeffect_filename_queue,
+    )
+
+    stt_thread = threading.Thread(target=stt, daemon=True)
+    nlp_thread = threading.Thread(target=nlp, daemon=True)
+    tts_thread = threading.Thread(target=tts, daemon=True)
+    playmusic_thread = threading.Thread(target=audioplayer, daemon=True)
+
+    audio_recorder_thread = threading.Thread(target=recorder.start, daemon=True)
+
+    stt_thread.start()
+    nlp_thread.start()
+    tts_thread.start()
+    playmusic_thread.start()
+
+    audio_recorder_thread.start()
+
+    stt_thread.join()
+    nlp_thread.join()
+    tts_thread.join()
+    playmusic_thread.join()
