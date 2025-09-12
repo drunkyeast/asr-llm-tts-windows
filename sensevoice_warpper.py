@@ -111,7 +111,7 @@ class SenseVoiceWrapper:
         
     def transcribe_loop(self):
         """主循环"""
-        while not exit_event.is_set():
+        while not self.exit_event.is_set():
             if self.is_recording_event.is_set():
                 if not self.was_interrupted:
                     self._clear_queue(self.recording_filename_queue)
