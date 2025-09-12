@@ -168,7 +168,7 @@ class NaturalLanguageProcessing:
             if self.is_recording_event.is_set():
                 if not self.was_interrupted:
                     self._clear_queue(self.stt_text_queue)
-                    self.stt_stopped_event.set()
+                    self.nlp_stopped_event.set()
                     self.was_interrupted = True
                 time.sleep(0.02)
                 continue
@@ -182,7 +182,7 @@ class NaturalLanguageProcessing:
                 # 再次检查录音状态
                 if self.is_recording_event.is_set():
                     self._clear_queue(self.stt_text_queue)
-                    self.stt_stopped_event.set()
+                    self.nlp_stopped_event.set()
                     self.was_interrupted = True
                     continue
 
@@ -209,11 +209,11 @@ if __name__ == "__main__":
 
     # 模拟语音转文字线程
     def stt():
-        text = "请输入文字: "
-        stt_text_queue.put(text)
-        time.sleep(10)
-        text = "你好小智，打开微信"
-        stt_text_queue.put(text)
+        while not exit_event.is_set():
+            if is_recording_event.is_set():
+                text = "你好"
+                stt_text_queue.put(text)
+            time.sleep(1)
 
 
     # 模拟文字转语音线程
@@ -227,6 +227,32 @@ if __name__ == "__main__":
                 tts_text_queue.task_done()
             except queue.Empty:
                 continue
+    
+    # 模拟录音线程
+    def record():
+        time.sleep(5)
+        print("开始录音")
+        is_recording_event.set()
+        time.sleep(3)
+        print("结束录音,等待nlp处理")
+        nlp_stopped_event.wait()
+        print("nlp处理完成")
+        nlp_stopped_event.clear()
+        print("录音状态清除")
+        is_recording_event.clear()
+        time.sleep(5)
+        print("开始录音")
+        is_recording_event.set()
+        time.sleep(3)
+        print("结束录音,等待nlp处理")
+        nlp_stopped_event.wait()
+        print("nlp处理完成")
+        nlp_stopped_event.clear()
+        print("录音状态清除")
+        is_recording_event.clear()
+
+        exit_event.set()
+
 
     nlp = NaturalLanguageProcessing(
         stt_text_queue=stt_text_queue,
@@ -241,17 +267,18 @@ if __name__ == "__main__":
     stt_thread = Thread(target=stt)
     tts_thread = Thread(target=tts)
     nlp_thread = Thread(target=nlp.start)
+    record_thread = Thread(target=record)
 
     stt_thread.start()
     tts_thread.start()
     nlp_thread.start()
+    record_thread.start()
 
-    time.sleep(50)
-    exit_event.set()
 
     # 等待所有线程完成
     stt_thread.join()
     tts_thread.join()
     nlp_thread.join()
+    record_thread.join()
 
     print("所有线程已完成")
