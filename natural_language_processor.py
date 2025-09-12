@@ -80,6 +80,7 @@ class NaturalLanguageProcessing:
             repeat_penalty=self.repeat_penalty,
             is_default_options=self.is_default_options,
             clean_markdown=self.clean_markdown,
+            stop_event=self.is_recording_event,
         )
 
     def _merger(self, response, is_printing=False):
@@ -148,7 +149,13 @@ class NaturalLanguageProcessing:
 
         if input_text_new.startswith("你好小智"):
             # 进入指令模式,该模式需要大模型回复特定格式内容。包含了指令执行，错误回复处理
-            instruction_mode = InstructionMode(self.llm_client, input_text_new, assistant_name=self.assistant_name)
+            instruction_mode = InstructionMode(
+                llm_client=self.llm_client, 
+                input_text=input_text_new, 
+                assistant_name=self.assistant_name,
+                tts_text_queue=self.tts_text_queue,
+                playmusic_filename_queue=self.playmusic_filename_queue,
+                playeffect_filename_queue=self.playeffect_filename_queue)
             return instruction_mode.run()
         else:
             # 聊天模式

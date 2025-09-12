@@ -1,7 +1,7 @@
 import requests
 import json
 import re
-
+from threading import Event
 
 class OllamaClinet:
     """每一个实例对应一轮对话"""
@@ -18,7 +18,8 @@ class OllamaClinet:
             top_k=20,
             repeat_penalty=1,
             is_default_options=True,
-            clean_markdown=False
+            clean_markdown=False,
+            stop_event=Event(),
             ):
         self.url = "http://" + host + ":" + port + "/api/chat"
         self.model = model
@@ -39,6 +40,7 @@ class OllamaClinet:
                 }
         self.clean_markdown = clean_markdown
         self.history = []
+        self.stop_event = stop_event
 
     def _clean_markdown(self, text):
         """清除文本中所有的#、-、`、*符号"""
@@ -75,6 +77,8 @@ class OllamaClinet:
                         if add_history:
                             assistant_content += content
                         yield content
+                        if self.stop_event.is_set():
+                            break
             if add_history:
                 self.history.append({'role': 'assistant', 'content': assistant_content})
     

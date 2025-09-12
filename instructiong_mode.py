@@ -3,12 +3,19 @@ from ollama_client import OllamaClinet
 
 import time
 import json
+from queue import Queue
+from threading import Thread
+from threading import Event
 
 class InstructionMode:
     """传入实例,这个模式的回答就不要流式传输了"""
     def __init__(
             self, 
-            llm_client=OllamaClinet(), 
+            tts_text_queue: Queue,
+            playmusic_filename_queue: Queue,
+            playeffect_filename_queue: Queue,
+            
+            llm_client, 
             input_text='', 
             system_prompt='', 
             assistant_name='小智'):
@@ -30,6 +37,10 @@ class InstructionMode:
         self.system_prompt = system_prompt
         self.check_command_loop = 3
         self.check_json_loop = 3
+
+        self.tts_text_queue = tts_text_queue
+        self.playmusic_filename_queue = playmusic_filename_queue
+        self.playeffect_filename_queue = playeffect_filename_queue
 
     def _check_command(self, answer):
         """防止大模型不按要求回复"""
@@ -76,9 +87,11 @@ class InstructionMode:
     # 2️⃣ (2 / 3) 配置指令方法的地方
     def open_wechat(self):
         self.control.open_application(r'C:\Program Files\Tencent\Weixin\Weixin.exe')
+        self.tts_text_queue.put('为您打开微信')
         return True
     def close_wechat(self):
         self.control.close_application('Weixin.exe')
+        self.tts_text_queue.put('为您关闭微信')
         return True
     
     """

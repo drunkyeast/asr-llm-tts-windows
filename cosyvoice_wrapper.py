@@ -219,7 +219,6 @@ class CosyVoiceWrapper:
         from cosyvoice.utils.file_utils import load_wav
         import torchaudio
 
-
         print("CosyVoice 模型初始化成功")
         
         while not self.exit_event.is_set():

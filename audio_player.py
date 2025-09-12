@@ -76,8 +76,8 @@ class AudioPlayer:
                     if self.is_recording_event.is_set():
                         mixer.music.stop()
                         # print(f"停止播放文件：{filename}")
-                        # 加入极小延迟，其他线程在filename清空后又加入新的
-                        time.sleep(0.02)
+                        # 加入延迟，防止其他线程在filename清空后又加入新的
+                        time.sleep(0.15)
                         self._clear_queue(self.playmusic_filename_queue)
                         self.playmusic_stopped_event.set()
                         self.was_interrupted = True
