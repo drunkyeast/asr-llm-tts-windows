@@ -35,7 +35,7 @@ class AudioPlayer:
         while not self.exit_event.is_set():
             # 提示音循环
             try:
-                # 注意一定要阻塞
+                # 注意一定不要阻塞
                 filename = self.playeffect_filename_queue.get(block=False)
                 mixer.Sound(filename).play()
                 self.playeffect_filename_queue.task_done()
@@ -101,8 +101,7 @@ class AudioPlayer:
 
     def start(self):
         """启动播放线程"""
-        self.play_thread = Thread(target=self._play_loop, daemon=True)
-        self.play_thread.start()
+        self._play_loop()
     
 
 # 使用示例
@@ -131,7 +130,8 @@ if __name__ == "__main__":
         playmusic_filename_queue=playmusic_filename_queue,
         playeffect_filename_queue=playeffect_filename_queue
         )
-    player.start()
+    audio_player_thread = Thread(target=player.start, daemon=True)
+    audio_player_thread.start()
 
     # 演示：运行3秒后停止播放并清空队列
     time.sleep(3)
@@ -155,7 +155,7 @@ if __name__ == "__main__":
     exit_event.set()
 
     # 等待播放线程结束
-    player.play_thread.join()
+    audio_player_thread.join()
     # 等待队列处理完成
     player.playmusic_filename_queue.join()
     print("所有任务处理完毕")

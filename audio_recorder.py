@@ -116,25 +116,17 @@ class AudioRecorder:
             if self.stream:
                 self.stream.stop()
                 self.stream.close()
-            print("1")
+
             # 等待其他线程处理完成
             self.stt_stopped_event.wait()
-            print("2")
             self.nlp_stopped_event.wait()
-            print("3")
             self.tts_stopped_event.wait()
-            print("4")
             self.playmusic_stopped_event.wait()
-            print("5")
-
+            # 通知其他线程录音结束
             self.stt_stopped_event.clear()
-            print("6")
             self.nlp_stopped_event.clear()
-            print("7")
             self.tts_stopped_event.clear()
-            print("8")
             self.playmusic_stopped_event.clear()
-            print("9")
 
             # 通知其他线程停止录音
             self.is_recording_event.clear()
@@ -268,7 +260,8 @@ if __name__ == "__main__":
         while not exit_event.is_set():
             # 提示音循环
             try:
-                playeffect_filename_queue.get(block=False)
+                name = playeffect_filename_queue.get(block=False)
+                print(f"播放提示音: {name}")
                 time.sleep(0.01)
                 playeffect_filename_queue.task_done()
             except queue.Empty:
