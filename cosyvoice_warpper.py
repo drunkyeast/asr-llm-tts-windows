@@ -6,13 +6,26 @@ from contextlib import contextmanager
 import tqdm
 from functools import wraps
 from pathlib import Path
+from queue import Queue
+from threading import Event
+from threading import Thread
+import queue
+import time
 
 from get_filenames import GetFilename
 
 
-class CosyVoiceWrapper:
+class CosyVoiceWarpper:
     def __init__(
             self, 
+            # event什么的
+            is_recording_event: Event,
+            tts_stopped_event: Event,
+            exit_event: Event,
+            # 队列
+            tts_text_queue: Queue,
+            playmusic_queue: Queue,
+
             model_path='CosyVoice2/pretrained_models/CosyVoice2-0.5B', 
             show_logs=True, 
             show_warnings=True, 
@@ -31,6 +44,17 @@ class CosyVoiceWrapper:
         如果直接输入text，则忽略text_path内容
         如果直接输入prompt_text，则忽略prompt_text_file内容，不过感觉prompt_text完全用不上
         """
+        # 事件
+        self.is_recording_event = is_recording_event
+        self.tts_stopped_event = tts_stopped_event
+        self.exit_event = exit_event
+        # 队列
+        self.tts_text_queue = tts_text_queue
+        self.playmusic_queue = playmusic_queue
+        # 其他状态
+        self.was_interrupted = False
+        self.change_prompt = False
+
         self.model_path = model_path
         self.show_logs = show_logs
         self.show_warnings = show_warnings
@@ -142,7 +166,7 @@ class CosyVoiceWrapper:
         else:
             yield
 
-    def generate_audio(
+    def generate_audio_(
             self, 
             text='',
             text_path=''
@@ -181,20 +205,156 @@ class CosyVoiceWrapper:
                 self.filenames.append(output_path)
         return output_files
     
+    def generate_audio_loop(self):
+        """多次运用版，主循环"""
+        from cosyvoice.utils.file_utils import load_wav
+        import torchaudio
+        
+        while not self.exit_event.is_set():
+            if self.is_recording_event.is_set():
+                if not self.was_interrupted:
+                    self._clear_queue(self.tts_text_queue)
+                    self.tts_stopped_event.set()
+                    self.was_interrupted = True
+                time.sleep(0.02)
+                continue
+            else:
+                self.was_interrupted = False
+
+            try:
+                # 循环等待时间
+                text = self.tts_text_queue.get(timeout=0.02)
+
+                # 再次检查录音状态
+                if self.is_recording_event.is_set():
+                    self._clear_queue(self.tts_text_queue)
+                    self.tts_stopped_event.set()
+                    self.was_interrupted = True
+                    continue
+
+                # 文字转语音，加载提示音频
+                prompt_speech_16k = load_wav(self.prompt_path + "/" + self.prompt_audio_file, 16000)
+
+                with self._tqdm_controls():
+                    # 生成语音
+                    results = self.cosyvoice.inference_zero_shot(
+                        text,
+                        self.prompt_text,
+                        prompt_speech_16k
+                    )
+                    # 保存生成的音频
+                    output_files = []
+                    for i, result in enumerate(results):
+                        output_path = self.get_filename.get_filename()
+                        torchaudio.save(output_path, result['tts_speech'], self.cosyvoice.sample_rate)
+                        output_files.append(output_path)
+                        self.playmusic_queue.put(output_path)
+                        
+                        # 只有允许print时才输出
+                        if self.show_print:
+                            print(f"已保存音频文件: {output_path}")
+                        self.filenames.append(output_path)
+                    self.tts_text_queue.task_done()
+
+            except queue.Empty:
+                continue
+    
     def __del__(self):
         if self.delete_audio:
             for file in self.filenames:
                 os.remove(file)
 
+    def _clear_queue(self, queue: Queue):
+        """清空队列中的所有音频文件"""
+        while not queue.empty():
+            try:
+                queue.get_nowait()
+                queue.task_done()
+            except queue.Empty:
+                break
+
+    def start(self):
+        self.generate_audio_loop()
+
 # 使用示例
 if __name__ == "__main__":
-    # 初始化模型
-    cosyvoice = CosyVoiceWrapper(show_tqdm=False, show_print=False, show_logs=False, show_warnings=False)
-    print(cosyvoice.prompts)
-    # 生成音频
-    files = cosyvoice.generate_audio()
-    print(f"所有音频生成完成，共生成 {len(files)} 个文件")
-    print(f"检测到可用的音色库:{files}")
-    del cosyvoice
-    print("模型已删除")
-    
+    is_recording_event = Event()
+    tts_stoped_event = Event()
+    exit_event = Event()
+    tts_text_queue = Queue()
+    playmusic_queue = Queue()
+
+    # 模拟record
+    def record():
+        time.sleep(20)
+        print("录音线程开始")
+        is_recording_event.set()
+        time.sleep(3)
+        print("录音线程结束")
+        tts_stoped_event.wait()
+        time.sleep(0.1)
+        tts_stoped_event.clear()
+        time.sleep(0.1)
+        is_recording_event.clear()
+        print("等待下一轮录音")
+        time.sleep(10)
+        is_recording_event.set()
+        time.sleep(3)
+        print("录音线程结束")
+        tts_stoped_event.wait()
+        time.sleep(0.1)
+        tts_stoped_event.clear()
+        time.sleep(0.1)
+        is_recording_event.clear()
+        time.sleep(15)
+        exit_event.set()
+
+    # 模拟nlp
+    def nlp():
+        for i in range(5):
+            tts_text_queue.put("你好")
+            time.sleep(0.1)
+            tts_text_queue.put("我是黑大帅")
+            time.sleep(0.1)
+
+        time.sleep(28)
+
+        for i in range(3):
+            tts_text_queue.put("第二轮循环")
+            time.sleep(0.1)
+
+    # 模拟playmusic
+    def playmusic():
+        while not exit_event.is_set():
+            try:
+                filename = playmusic_queue.get(timeout=0.02)
+                print(filename)
+                # 模拟播放时间
+                time.sleep(2)
+                playmusic_queue.task_done()
+            except queue.Empty:
+                continue
+
+    tts = CosyVoiceWarpper(
+        is_recording_event,
+        tts_stoped_event,
+        exit_event,
+        tts_text_queue,
+        playmusic_queue,
+    )
+
+    record_thread = Thread(target=record)
+    nlp_thread = Thread(target=nlp)
+    playmusic_thread = Thread(target=playmusic)
+    tts_thread = Thread(target=tts.start)
+
+    record_thread.start()
+    nlp_thread.start()
+    playmusic_thread.start()
+    tts_thread.start()
+
+    record_thread.join()
+    nlp_thread.join()
+    playmusic_thread.join()
+    tts_thread.join()
+
