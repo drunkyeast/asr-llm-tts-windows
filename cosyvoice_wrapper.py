@@ -15,7 +15,7 @@ import time
 from get_filenames import GetFilename
 
 
-class CosyVoiceWarpper:
+class CosyVoiceWrapper:
     def __init__(
             self, 
             # event什么的
@@ -88,6 +88,15 @@ class CosyVoiceWarpper:
         self.cosyvoice = self._initialize_model()
         # 初始化提示词文件列表和提示词列表
         self._initialize_prompt()
+
+        # 防止烦人的警告
+        class IgnoreSpecificWarning(logging.Filter):
+            def filter(self, record):
+                # 检查日志消息是否包含特定内容
+                return "too short than prompt text" not in record.getMessage()
+
+        # 给根日志器添加过滤器
+        logging.getLogger().addFilter(IgnoreSpecificWarning())
 
     def _initialize_prompt_files(self):
         """
@@ -209,6 +218,9 @@ class CosyVoiceWarpper:
         """多次运用版，主循环"""
         from cosyvoice.utils.file_utils import load_wav
         import torchaudio
+
+
+        print("CosyVoice 模型初始化成功")
         
         while not self.exit_event.is_set():
             if self.is_recording_event.is_set():
@@ -248,21 +260,32 @@ class CosyVoiceWarpper:
                         output_path = self.get_filename.get_filename()
                         torchaudio.save(output_path, result['tts_speech'], self.cosyvoice.sample_rate)
                         output_files.append(output_path)
-                        self.playmusic_queue.put(output_path)
-                        
                         # 只有允许print时才输出
                         if self.show_print:
                             print(f"已保存音频文件: {output_path}")
                         self.filenames.append(output_path)
+                        # 加入队列,再次加入检测是否正在录音
+                        if not self.is_recording_event.is_set():
+                            self.playmusic_queue.put(output_path)
                     self.tts_text_queue.task_done()
 
             except queue.Empty:
                 continue
+        # 防止文件被占用
+        self._delete_files()
     
-    def __del__(self):
+    def _delete_files(self):
         if self.delete_audio:
             for file in self.filenames:
-                os.remove(file)
+                for _ in range(3):  # 最多重试次
+                    try:
+                        os.remove(file)
+                        break  # 删除成功就退出重试循环
+                    except PermissionError:
+                        time.sleep(1)  # 等1秒再试
+                else:
+                    # 5次都失败
+                    print(f"文件 {file} 无法删除，可能被占用")
 
     def _clear_queue(self, queue: Queue):
         """清空队列中的所有音频文件"""
@@ -335,7 +358,7 @@ if __name__ == "__main__":
             except queue.Empty:
                 continue
 
-    tts = CosyVoiceWarpper(
+    tts = CosyVoiceWrapper(
         is_recording_event,
         tts_stoped_event,
         exit_event,

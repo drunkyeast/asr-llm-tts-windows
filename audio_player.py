@@ -64,6 +64,7 @@ class AudioPlayer:
                     continue
 
                 # 加载并播放音频
+                # print(f"播放文件: {filename}")
                 mixer.music.load(filename)
                 mixer.music.play()
 
@@ -74,6 +75,9 @@ class AudioPlayer:
                         break
                     if self.is_recording_event.is_set():
                         mixer.music.stop()
+                        # print(f"停止播放文件：{filename}")
+                        # 加入极小延迟，其他线程在filename清空后又加入新的
+                        time.sleep(0.02)
                         self._clear_queue(self.playmusic_filename_queue)
                         self.playmusic_stopped_event.set()
                         self.was_interrupted = True
@@ -88,6 +92,7 @@ class AudioPlayer:
                 
         mixer.music.stop()
         self._clear_queue(self.playmusic_filename_queue)
+        pygame.quit()
 
     def _clear_queue(self, queue: Queue):
         """清空队列中的所有音频文件"""

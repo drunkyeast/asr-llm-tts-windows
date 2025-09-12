@@ -1,58 +1,103 @@
-from threading import Thread
+from threading import Thread, Event
+import time
+
+from configs import queues
+from audio_recorder import AudioRecorder
+from audio_player import AudioPlayer
+from sensevoice_wrapper import SenseVoiceWrapper
+from natural_language_processor import NaturalLanguageProcessing
+from cosyvoice_wrapper import CosyVoiceWrapper
 
 class LLMSpeech:
     def __init__(self):
-        self.audio_recorder = AudioRecorder()
-        self.audio_player = AudioPlayer()
-        self.control = Control()
-        self.nlp = NLP()
-        self.stt = STT()
-        self.tts = TTS()
         self.threads = []
 
-    self.start(self):
-        # 为每个模块创建线程
-        # 1. 音频录制线程
-        recorder_thread = Thread(target=self.audio_recorder.start, daemon=True) 
-        self.threads.append(recorder_thread)
-    
-        # 2. 音频播放线程
-        player_thread = Thread(target=self.audio_player.start, daemon=True)
-        self.threads.append(player_thread)
-        
-        # 3. 控制线程
-        control_thread = Thread(target=self.control.start, daemon=True)
-        self.threads.append(control_thread)
-    
-        # 4. 自然语言处理线程
+        self.recorder = AudioRecorder(
+            is_recording_event=queues.is_recording_event,
+            stt_stopped_event=queues.stt_stopped_event,
+            nlp_stopped_event=queues.nlp_stopped_event,
+            tts_stopped_event=queues.tts_stopped_event,
+            playmusic_stopped_event=queues.playmusic_stopped_event,
+            exit_event=queues.exit_event,
+            recording_filename_queue=queues.recording_filename_queue,
+            playmusic_filename_queue=queues.playmusic_filename_queue,
+            playeffect_filename_queue=queues.playeffect_filename_queue,
+            enable_print=True
+        )
+
+        self.audio_player = AudioPlayer(
+            is_recording_event=queues.is_recording_event,
+            playmusic_stopped_event=queues.playmusic_stopped_event,
+            exit_event=queues.exit_event,
+            playmusic_filename_queue=queues.playmusic_filename_queue,
+            playeffect_filename_queue=queues.playeffect_filename_queue
+        )
+
+        self.sensevoice_warpper = SenseVoiceWrapper(
+            is_recording_event=queues.is_recording_event,
+            stt_stopped_event=queues.stt_stopped_event,
+            exit_event=queues.exit_event,
+            recording_filename_queue=queues.recording_filename_queue,
+            stt_text_queue=queues.stt_text_queue,
+            show_tqdm=False
+        )
+
+        self.nlp = NaturalLanguageProcessing(
+            is_recording_event=queues.is_recording_event,
+            nlp_stopped_event=queues.nlp_stopped_event,
+            exit_event=queues.exit_event,
+            stt_text_queue=queues.stt_text_queue,
+            tts_text_queue=queues.tts_text_queue,
+            playmusic_filename_queue=queues.playmusic_filename_queue,
+            playeffect_filename_queue=queues.playeffect_filename_queue,
+            clean_markdown=True
+        )
+
+        self.cosyvoice_wrapper = CosyVoiceWrapper(
+            is_recording_event=queues.is_recording_event,
+            tts_stopped_event=queues.tts_stopped_event,
+            exit_event=queues.exit_event,
+            tts_text_queue=queues.tts_text_queue,
+            playmusic_queue=queues.playmusic_filename_queue,
+            show_logs=False,
+            show_warnings=False,
+            show_tqdm=False,
+            show_print=False,
+            delete_audio=True
+        )
+
+    def start(self):
+        """原绳，启动！"""
+        # 音频录制线程,总控线程
+        audio_recorder_thread = Thread(target=self.recorder.start, daemon=True)
+        self.threads.append(audio_recorder_thread)
+
+        # 音频播放线程
+        audio_player_thread = Thread(target=self.audio_player.start, daemon=True)
+        self.threads.append(audio_player_thread)
+
+        # 语音识别线程
+        sensevoice_thread = Thread(target=self.sensevoice_warpper.start, daemon=True)
+        self.threads.append(sensevoice_thread)
+
+        # 自然语言处理线程
         nlp_thread = Thread(target=self.nlp.start, daemon=True)
         self.threads.append(nlp_thread)
-    
-        # 5. 语音识别线程
-        stt_thread = Thread(target=self.stt.start, daemon=True)
-        self.threads.append(stt_thread)
-    
-        # 6. 语音合成线程
-        tts_thread = Thread(target=self.tts.start, daemon=True)
-        self.threads.append(tts_thread)
+
+        # 语音合成线程
+        cosyvoice_thread = Thread(target=self.cosyvoice_wrapper.start, daemon=True)
+        self.threads.append(cosyvoice_thread)
     
         # 启动所有线程
         for thread in self.threads:
             thread.start()
 
-        # 打印线程信息
+        # 等待所有线程完成
         for thread in self.threads:
-            print(f"Thread {thread.name} is daemon: {thread.daemon}")
+            thread.join()
+            # print(f"线程{thread.name} 已结束")
 
-        # 主线程处理逻辑
-        try:
-            # 循环等待，直到收到关闭事件
-            while not shared_queues.shutdown_event.is_set():
-                time.sleep(0.5)
-                # 这里添加GUI事件处理逻辑
-        except KeyboardInterrupt:
-            print("Shutting down...")
-            shared_queues.shutdown_event.set()
+        print("程序退出")
 
 if __name__ == "__main__":
     llm_speech = LLMSpeech()

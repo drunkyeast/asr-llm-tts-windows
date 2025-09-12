@@ -7,6 +7,7 @@ from functools import wraps
 from queue import Queue
 from threading import Event
 import queue
+import time
 
 
 class SenseVoiceWrapper:
@@ -124,7 +125,7 @@ class SenseVoiceWrapper:
         
             try:
                 # 循环等待时间
-                filname = self.recording_filename_queue.get(timeout=0.02)
+                filname = self.recording_filename_queue.get(timeout=0.5)
 
                 # 再次检查录音状态
                 if self.is_recording_event.is_set():

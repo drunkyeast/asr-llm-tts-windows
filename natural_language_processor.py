@@ -86,8 +86,8 @@ class NaturalLanguageProcessing:
         # 合并token长度
         tokens = 0
         # 分为两级合并, 短一点比较适合 CosyVoice 输出语音
-        tokens_1 = 8
-        tokens_2 = 14
+        tokens_1 = 17
+        tokens_2 = 29
         chunks = ''
         for chunk in response:
             if is_printing:
@@ -102,6 +102,12 @@ class NaturalLanguageProcessing:
                 yield(chunks)
                 chunks = ''
                 tokens = 0
+
+        # 处理剩余内容
+        if chunks:
+            if is_printing:
+                print(chunks, end="", flush=True)
+            yield(chunks)
         if is_printing:
             print()
 
@@ -137,6 +143,9 @@ class NaturalLanguageProcessing:
     def _choice_mode(self, input_text):
         # 前处理
         input_text_new = self._rename_first_chinese_chars(input_text)
+
+        print(f"{self.user_name}: {input_text_new}")
+
         if input_text_new.startswith("你好小智"):
             # 进入指令模式,该模式需要大模型回复特定格式内容。包含了指令执行，错误回复处理
             instruction_mode = InstructionMode(self.llm_client, input_text_new, assistant_name=self.assistant_name)
@@ -149,7 +158,7 @@ class NaturalLanguageProcessing:
             response = self.llm_client.chat(user_prompt=input_text_new, system_prompt=chat_system_prompt)
             response_merged = self._merger(response, is_printing=True)
             for chunk in response_merged:
-                pass
+                self.tts_text_queue.put(chunk)
     
     def _clear_queue(self, queue: Queue):
         """清空队列中的所有音频文件"""

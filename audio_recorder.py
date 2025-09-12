@@ -134,14 +134,15 @@ class AudioRecorder:
             # 推送录音结束提示音
             self.playeffect_filename_queue.put(r"assets\waves\recorded.wav")
 
-            if self.enable_print:
-                print("录音已停止，正在保存...")
+            # if self.enable_print:
+            #     print("录音已停止，正在保存...")
             # 合并录音数据并保存
             if self.use_get_filename:
                 self.output_file = self.recording_filename.get_filename()
             write(self.output_file, self.samplerate, numpy.concatenate(self.recording_data))
-            if self.enable_print:
-                print(f"保存完成: {self.output_file}")
+            # if self.enable_print:
+            #     print(f"保存完成: {self.output_file}")
+            self.recording_filename_queue.put(self.output_file)
             self.filenames.append(self.output_file)
 
     def _get_key_name(self):
@@ -173,11 +174,11 @@ class AudioRecorder:
                 if self.delete_recording:
                     for filename in self.filenames:
                         os.remove(filename)
-                    if self.enable_print:
-                        print("退出程序，已删除所有录音文件")
+                    # if self.enable_print:
+                    #     print("退出程序，已删除所有录音文件")
 
-                elif self.enable_print:
-                    print("退出程序")
+                # elif self.enable_print:
+                #     print("退出程序")
 
                 return False  # 返回False停止监听
             if key == self.record_key:
@@ -190,7 +191,7 @@ class AudioRecorder:
         key_name = self._get_key_name()
         if self.enable_print :
             print(f"按{key_name}开始录音，松开{key_name}停止录音", end="")
-        if self.use_exit_key:
+        if self.use_exit_key and self.enable_print:
             print(f",按{self.exit_key.name}退出程序")
         else:
             print()

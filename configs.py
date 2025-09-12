@@ -29,4 +29,4 @@ class Queues:
         # 播放音效文件名队列
         self.playeffect_filename_queue = Queue()
 
-llmspeech_queues = Queues()
+queues = Queues()
