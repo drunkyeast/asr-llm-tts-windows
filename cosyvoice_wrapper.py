@@ -84,10 +84,7 @@ class CosyVoiceWrapper:
         # 初始化prompts
         self._initialize_prompt_files()
         
-        # 导入并初始化模型
-        self.cosyvoice = self._initialize_model()
-        # 初始化提示词文件列表和提示词列表
-        self._initialize_prompt()
+
 
         # 防止烦人的警告
         class IgnoreSpecificWarning(logging.Filter):
@@ -97,6 +94,31 @@ class CosyVoiceWrapper:
 
         # 给根日志器添加过滤器
         logging.getLogger().addFilter(IgnoreSpecificWarning())
+
+        # 禁用print
+        if not self.show_logs:
+           # 保存原始stdout和stderr
+            self.original_stdout = sys.stdout
+            self.original_stderr = sys.stderr  # 新增：保存原始stderr
+            # 重定向到空设备
+            null_device = open(os.devnull, 'w')
+            sys.stdout = null_device
+            sys.stderr = null_device  # 新增：重定向stderr
+
+        # 导入并初始化模型
+        self.cosyvoice = self._initialize_model()
+        # 初始化提示词文件列表和提示词列表
+        self._initialize_prompt()
+
+        # 恢复print
+        if not self.show_logs:
+            if hasattr(self, 'original_stdout'):
+                sys.stdout = self.original_stdout
+            if hasattr(self, 'original_stderr'):  # 新增：恢复stderr
+                sys.stderr = self.original_stderr
+            # 关闭空设备文件（可选，避免资源泄漏）
+            if hasattr(self, 'null_device'):
+                self.null_device.close()
 
     def _initialize_prompt_files(self):
         """
@@ -119,6 +141,7 @@ class CosyVoiceWrapper:
                     self.prompts.append(core_name)
                     
     def _configure_logging(self):
+        """豆包写的"""
         if not self.show_logs:
             # 禁用所有日志
             logging.basicConfig(level=logging.CRITICAL + 1)
@@ -219,7 +242,9 @@ class CosyVoiceWrapper:
         from cosyvoice.utils.file_utils import load_wav
         import torchaudio
 
-        print("CosyVoice 模型初始化成功")
+        # 冒充初始化完成标志
+        self.tts_stopped_event.set()
+        print("文字转语音模型 CosyVoice2 加载成功！")
         
         while not self.exit_event.is_set():
             if self.is_recording_event.is_set():
@@ -363,6 +388,10 @@ if __name__ == "__main__":
         exit_event,
         tts_text_queue,
         playmusic_queue,
+        show_print=False,
+        show_logs=False,
+        show_warnings=False,
+        show_tqdm=False,
     )
 
     record_thread = Thread(target=record)

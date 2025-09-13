@@ -36,6 +36,7 @@ class AudioRecorder:
             exit_key=Key.esc,
             enable_print=True,
             delete_recording=True,
+
             ):
         """初始化录音参数
         Args:
@@ -79,13 +80,33 @@ class AudioRecorder:
         self.delete_recording = delete_recording
         self.filenames = []
 
+        
+        # 新增时间控制
+        # 上次录音结束时间
+        self.last_recording_end_time = 0
+        # 最短录音时长
+        self.min_recording_duration = 1.0
+        # 录音冷却时间
+        self.cooldown_period = 1.0
+        # 录音开始时间
+        self.recording_start_time = 0
+
 
     def start_recording(self):
         """开始录音"""
+        # 检查是否已冷却
+        current_time = time.time()
+        if current_time - self.last_recording_end_time < self.cooldown_period:
+            if self.enable_print:
+                print("录音冷却中，请稍后再试")
+            return
+
         if not self.is_recording:
             if self.enable_print:
                 print(f"开始录音... (松开{self._get_key_name()}停止)")
             self.is_recording = True
+            # 记录录音开始时间
+            self.recording_start_time = time.time()
 
             # 通知其他线程录音开始
             self.is_recording_event.set()
@@ -111,6 +132,15 @@ class AudioRecorder:
     def stop_recording(self):
         """停止录音并保存"""
         if self.is_recording:
+            # 计算录音时长
+            recording_duration = time.time() - self.recording_start_time
+            if recording_duration < self.min_recording_duration:
+                sleep_time = self.min_recording_duration - recording_duration
+                if self.enable_print:
+                    print(f"录音时长不足{self.min_recording_duration}秒，已取消")
+                time.sleep(sleep_time)
+
+
             self.is_recording = False
             time.sleep(0.02)
             if self.stream:
@@ -144,6 +174,8 @@ class AudioRecorder:
             #     print(f"保存完成: {self.output_file}")
             self.recording_filename_queue.put(self.output_file)
             self.filenames.append(self.output_file)
+            # 记录上次录音结束时间
+            self.last_recording_end_time = time.time()
 
     def _get_key_name(self):
         """获取按键的名称，用于友好提示"""
@@ -189,6 +221,16 @@ class AudioRecorder:
     def start(self):
         """开始监听键盘事件"""
         key_name = self._get_key_name()
+        self.nlp_stopped_event.wait()
+        self.stt_stopped_event.wait()
+        self.tts_stopped_event.wait()
+        # self.playmusic_stopped_event.wait()
+
+        self.stt_stopped_event.clear()
+        self.nlp_stopped_event.clear()
+        self.tts_stopped_event.clear()
+        # self.playmusic_stopped_event.clear()
+
         if self.enable_print :
             print(f"按{key_name}开始录音，松开{key_name}停止录音", end="")
         if self.use_exit_key and self.enable_print:

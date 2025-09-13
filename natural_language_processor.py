@@ -83,6 +83,16 @@ class NaturalLanguageProcessing:
             stop_event=self.is_recording_event,
         )
 
+        text = self.llm_client.single_chat_print(user_prompt="好的，现在测试你作为大模型的语言理解能力。现在请你严格按照要求回复单个字，且只能回复这个字：好。", is_printing=False)
+        # print(text)
+        # 冒充初始化完成标志
+        self.nlp_stopped_event.set()
+        if text == "好":
+            print(f"大模型语言模型 {self.model} 连接成功!")
+        else:
+            print(f"大模型语言模型 {self.model} 连接不太成功，它可能有点笨……")
+
+
     def _merger(self, response, is_printing=False):
         # 合并token长度
         tokens = 0
@@ -144,6 +154,10 @@ class NaturalLanguageProcessing:
     def _choice_mode(self, input_text):
         # 前处理
         input_text_new = self._rename_first_chinese_chars(input_text)
+
+        if input_text_new=="" or input_text_new.isspace():
+            print(f"{self.user_name}没有说话")
+            return
 
         print(f"{self.user_name}: {input_text_new}")
 

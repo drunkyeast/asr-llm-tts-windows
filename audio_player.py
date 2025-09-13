@@ -1,9 +1,13 @@
-import pygame
 import queue
 from queue import Queue
 from threading import Thread
 from threading import Event
 import time
+import os
+
+# 隐藏pygame支持提示
+os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+import pygame
 from pygame import mixer
 
 

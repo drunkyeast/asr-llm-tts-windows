@@ -8,6 +8,9 @@ from queue import Queue
 from threading import Event
 import queue
 import time
+import logging
+import warnings
+import os
 
 
 class SenseVoiceWrapper:
@@ -23,7 +26,9 @@ class SenseVoiceWrapper:
                  stt_model: str="SenseVoiceSmall",
                  vad_model: str="speech_fsmn_vad_zh-cn-16k-common-pytorch",
                  device: str="cuda:0",
-                 show_tqdm: bool=True
+                 show_tqdm: bool=True,
+                 show_logs: bool=False,
+                 show_warnings: bool=False,
                  ):
         # event
         self.is_recording_event = is_recording_event
@@ -41,6 +46,18 @@ class SenseVoiceWrapper:
         self.device = device
 
         self.show_tqdm = show_tqdm
+        self.show_logs = show_logs
+        self.show_warnings = show_warnings
+
+        self._configure_logging()
+        self._configure_warnings()
+
+        # 禁用print
+        if not self.show_logs:
+            import sys
+            self.original_stdout = sys.stdout
+            sys.stdout = open(os.devnull, 'w')
+
 
         self.model = AutoModel(
             model=self.stt_model,
@@ -51,6 +68,33 @@ class SenseVoiceWrapper:
             vad_kwargs={"max_single_segment_time": 30000},
             device=self.device,
         )
+
+        # 恢复print
+        if not self.show_logs:
+            import sys
+            sys.stdout = self.original_stdout
+
+        # 冒充初始化完成标志
+        self.stt_stopped_event.set()    
+        print("文字转语音模型 SenseVoice 加载成功！")
+
+    def _configure_logging(self):
+        if not self.show_logs:
+            # 禁用所有日志
+            logging.basicConfig(level=logging.CRITICAL + 1)
+            # 特别处理root logger
+            logging.getLogger().setLevel(logging.CRITICAL + 1)
+            # 处理funasr可能使用的特定logger
+            logging.getLogger("root").setLevel(logging.CRITICAL + 1)
+    
+    def _configure_warnings(self):
+        """配置警告输出"""
+        if not self.show_warnings:
+            # 忽略所有警告
+            warnings.filterwarnings("ignore")
+        else:
+            # 显示所有警告
+            warnings.filterwarnings("default")
 
     @contextmanager
     def _tqdm_controls(self):
@@ -140,6 +184,11 @@ class SenseVoiceWrapper:
                 self.recording_filename_queue.task_done()
             except queue.Empty:
                 continue
+
+    def __del__(self):
+        if not self.show_logs:
+            import sys
+            sys.stdout = self.original_stdout
 
     def start(self):
         self.transcribe_loop()

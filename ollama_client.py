@@ -98,7 +98,8 @@ class OllamaClinet:
             if is_printing:
                 print(chunk, end="", flush=True)
             all_response += chunk
-        print()
+        if is_printing:
+            print()
         return all_response
     
     def chat(self, user_prompt, system_prompt=''):
@@ -118,7 +119,8 @@ class OllamaClinet:
             if is_printing:
                 print(chunk, end="", flush=True)
             all_response += chunk
-        print()
+        if is_printing:
+            print()
         return all_response
 
 
