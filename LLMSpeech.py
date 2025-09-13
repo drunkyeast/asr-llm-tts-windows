@@ -7,9 +7,10 @@ def clear_platform():
         os.system("clear")
 # 清屏
 clear_platform()
-
+PROJECT_NAME = "LLMSpeech"
 from audio_recorder import LIGHT_GREEN, RESET
-print(F"\n{LIGHT_GREEN}LLMSpeech{RESET} 初始化中...")
+print(F"\n{LIGHT_GREEN}{PROJECT_NAME}{RESET} 启动中...")
+print("[启动进度]")
 
 
 from threading import Thread, Event
@@ -20,7 +21,6 @@ from audio_player import AudioPlayer
 from sensevoice_wrapper import SenseVoiceWrapper
 from natural_language_processor import NaturalLanguageProcessing
 from cosyvoice_wrapper import CosyVoiceWrapper
-
 
 
 class LLMSpeech:
@@ -39,7 +39,8 @@ class LLMSpeech:
             recording_filename_queue=queues.recording_filename_queue,
             playmusic_filename_queue=queues.playmusic_filename_queue,
             playeffect_filename_queue=queues.playeffect_filename_queue,
-            enable_print=True
+            enable_print=True,
+            project_name=PROJECT_NAME
         )
 
         self.audio_player = AudioPlayer(

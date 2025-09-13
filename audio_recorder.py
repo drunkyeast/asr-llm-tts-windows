@@ -60,6 +60,7 @@ class AudioRecorder:
             exit_key2_pressed=Key.ctrl_l,
             enable_print=True,
             delete_recording=True,
+            project_name="LLMSpeech"
             ):
         """
         record_key: 控制录音的按键，默认为F8
@@ -98,6 +99,7 @@ class AudioRecorder:
         self.enable_print = enable_print
         self.delete_recording = delete_recording
         self.filenames = []
+        self.project_name = project_name
         # 组合按键跟踪
         self.exit_key2_pressed = exit_key2_pressed
         self.exit_pressed = False
@@ -210,7 +212,7 @@ class AudioRecorder:
             
             # 判断组合键是否成立
             if self.exit_pressed and key == self.exit_key:
-                print(f"\n正在退出 {LIGHT_GREEN}LLMSpeech{RESET}...")
+                print(f"\n正在退出 {LIGHT_GREEN}{self.project_name}{RESET}...")
                 self.exit_event.set()
                 if self.delete_recording:
                     for filename in self.filenames:
@@ -251,7 +253,7 @@ class AudioRecorder:
         # 定义颜色代码
         BOLD_LIGHT_GREEN = "\033[1;92m"
         # 消息内容
-        message = "🌟 LLMSpeech 启动成功！🌟"
+        message = f"🌟 {self.project_name} 启动成功！🌟"
         # 计算实际字符长度（中文算2个字符宽度）
         def str_width(s):
             return sum(2 if ord(c) > 127 else 1 for c in s)
@@ -272,7 +274,7 @@ class AudioRecorder:
         if self.enable_print :
             print(f"按 {LIGHT_RED}{key_name.upper()}{RESET} 开始录音，松开 {LIGHT_RED}{key_name.upper()}{RESET} 停止录音", end="")
         if self.use_exit_key and self.enable_print:
-            print(f",按 {LIGHT_RED}{self.exit_key2_pressed.name.upper()} + {self.exit_key.name.upper()}{RESET} 退出程序")
+            print(f", 按 {LIGHT_RED}{self.exit_key2_pressed.name.upper()} + {self.exit_key.name.upper()}{RESET} 退出程序")
             for _ in range(34):
                 print("=", end="")
             print()

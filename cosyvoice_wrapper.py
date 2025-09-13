@@ -241,7 +241,7 @@ class CosyVoiceWrapper:
 
         # 冒充初始化完成标志
         self.tts_stopped_event.set()
-        print("文字转语音模型 CosyVoice2 加载成功...")
+        print("✅ 文字转语音模型 \t| CosyVoice2 \t→ 加载完成")
         
         while not self.exit_event.is_set():
             if self.is_recording_event.is_set():

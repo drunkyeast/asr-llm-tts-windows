@@ -87,9 +87,9 @@ class NaturalLanguageProcessing:
         # 冒充初始化完成标志
         self.nlp_stopped_event.set()
         if text == "好":
-            print(f"大模型语言模型 {self.model} 连接成功...")
+            print(f"✅ 大语言模型 \t| {self.model} \t→ 连接成功")
         else:
-            print(f"大模型语言模型 {self.model} 连接不太成功，它可能有点笨……")
+            print(f"✅ 大语言模型 \t| {self.model} \t→ 连接不太成功，它可能有点笨……")
 
     def _merger(self, response, is_printing=False):
         # 记录是否进入循环，决定chunks是否是剩余内容
