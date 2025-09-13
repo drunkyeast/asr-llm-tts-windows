@@ -126,7 +126,7 @@ class AudioRecorder:
 
         if not self.is_recording:
             if self.enable_print:
-                RESET = "\033[0m"
+                # time.sleep(0.01)
                 print()
                 print(f"{RED}录音中... (松开{self._get_key_name().upper()}停止){RESET}")
             self.is_recording = True

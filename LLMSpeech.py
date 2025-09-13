@@ -1,5 +1,6 @@
 from threading import Thread, Event
-import time
+import os
+import platform
 
 from queues import queues
 from audio_recorder import AudioRecorder, LIGHT_GREEN, RESET
@@ -7,11 +8,14 @@ from audio_player import AudioPlayer
 from sensevoice_wrapper import SenseVoiceWrapper
 from natural_language_processor import NaturalLanguageProcessing
 from cosyvoice_wrapper import CosyVoiceWrapper
-import audio_recorder
+
+
 
 
 class LLMSpeech:
     def __init__(self):
+        # 清屏
+        self._clear_platform()
         self.threads = []
         print(F"\n{LIGHT_GREEN}LLMSpeech{RESET} 初始化中...")
         self.recorder = AudioRecorder(
@@ -67,6 +71,12 @@ class LLMSpeech:
             show_print=False,
             delete_audio=True
         )
+
+    def _clear_platform(self):
+        if platform.system() == "Windows":
+            os.system("cls")
+        else:
+            os.system("clear")
 
     def start(self):
         """原绳，启动！"""

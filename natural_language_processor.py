@@ -81,6 +81,7 @@ class NaturalLanguageProcessing:
             is_default_options=self.is_default_options,
             clean_markdown=self.clean_markdown,
             stop_event=self.is_recording_event,
+            stop_event2=self.exit_event,
         )
 
         text = self.llm_client.single_chat_print(user_prompt="好的，现在测试你作为大模型的语言理解能力。现在请你严格按照要求回复单个字，且只能回复这个字：好。", is_printing=False)

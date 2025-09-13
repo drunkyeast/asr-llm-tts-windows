@@ -20,6 +20,7 @@ class OllamaClinet:
             is_default_options=True,
             clean_markdown=False,
             stop_event=Event(),
+            stop_event2=Event(),
             ):
         self.url = "http://" + host + ":" + port + "/api/chat"
         self.model = model
@@ -41,6 +42,7 @@ class OllamaClinet:
         self.clean_markdown = clean_markdown
         self.history = []
         self.stop_event = stop_event
+        self.stop_event2 = stop_event2
 
     def _clean_markdown(self, text):
         """清除文本中所有的#、-、`、*符号"""
@@ -76,9 +78,10 @@ class OllamaClinet:
                             content = cleaned_content
                         if add_history:
                             assistant_content += content
-                        yield content
-                        if self.stop_event.is_set():
+                        if self.stop_event.is_set() or self.stop_event2.is_set():
                             break
+                        yield content
+
             if add_history:
                 self.history.append({'role': 'assistant', 'content': assistant_content})
     
