@@ -184,7 +184,8 @@ python demo/download_cosyvoice-0.5B.py
 
 #### 4.4 下载其他模型
 
-将 demo 文件夹下的 demo_cosyvoice.py 和 demo_sensevoice.py 复制到 LLMSpeech 根目录运行。运行后会自动下载需要的模型。
+将 demo 文件夹下的 demo_cosyvoice.py 和 demo_sensevoice.py 复制到 LLMSpeech 根目录运行。
+其中运行 demo_sensevoice.py 后会自动下载需要的模型。
 
 ### 5. 运行
 

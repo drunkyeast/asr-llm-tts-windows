@@ -8,7 +8,6 @@ from functools import wraps
 from pathlib import Path
 from queue import Queue
 from threading import Event
-from threading import Thread
 import queue
 import time
 
@@ -83,8 +82,6 @@ class CosyVoiceWrapper:
 
         # 初始化prompts
         self._initialize_prompt_files()
-        
-
 
         # 防止烦人的警告
         class IgnoreSpecificWarning(logging.Filter):
@@ -198,7 +195,7 @@ class CosyVoiceWrapper:
         else:
             yield
 
-    def generate_audio_(
+    def generate_audio(
             self, 
             text='',
             text_path=''
@@ -325,87 +322,5 @@ class CosyVoiceWrapper:
 
 # 使用示例
 if __name__ == "__main__":
-    is_recording_event = Event()
-    tts_stoped_event = Event()
-    exit_event = Event()
-    tts_text_queue = Queue()
-    playmusic_queue = Queue()
-
-    # 模拟record
-    def record():
-        time.sleep(20)
-        print("录音线程开始")
-        is_recording_event.set()
-        time.sleep(3)
-        print("录音线程结束")
-        tts_stoped_event.wait()
-        time.sleep(0.1)
-        tts_stoped_event.clear()
-        time.sleep(0.1)
-        is_recording_event.clear()
-        print("等待下一轮录音")
-        time.sleep(10)
-        is_recording_event.set()
-        time.sleep(3)
-        print("录音线程结束")
-        tts_stoped_event.wait()
-        time.sleep(0.1)
-        tts_stoped_event.clear()
-        time.sleep(0.1)
-        is_recording_event.clear()
-        time.sleep(15)
-        exit_event.set()
-
-    # 模拟nlp
-    def nlp():
-        for i in range(5):
-            tts_text_queue.put("你好")
-            time.sleep(0.1)
-            tts_text_queue.put("我是黑大帅")
-            time.sleep(0.1)
-
-        time.sleep(28)
-
-        for i in range(3):
-            tts_text_queue.put("第二轮循环")
-            time.sleep(0.1)
-
-    # 模拟playmusic
-    def playmusic():
-        while not exit_event.is_set():
-            try:
-                filename = playmusic_queue.get(timeout=0.02)
-                print(filename)
-                # 模拟播放时间
-                time.sleep(2)
-                playmusic_queue.task_done()
-            except queue.Empty:
-                continue
-
-    tts = CosyVoiceWrapper(
-        is_recording_event,
-        tts_stoped_event,
-        exit_event,
-        tts_text_queue,
-        playmusic_queue,
-        show_print=False,
-        show_logs=False,
-        show_warnings=False,
-        show_tqdm=False,
-    )
-
-    record_thread = Thread(target=record)
-    nlp_thread = Thread(target=nlp)
-    playmusic_thread = Thread(target=playmusic)
-    tts_thread = Thread(target=tts.start)
-
-    record_thread.start()
-    nlp_thread.start()
-    playmusic_thread.start()
-    tts_thread.start()
-
-    record_thread.join()
-    nlp_thread.join()
-    playmusic_thread.join()
-    tts_thread.join()
+    pass
 

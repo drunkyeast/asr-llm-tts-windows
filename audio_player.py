@@ -1,6 +1,5 @@
 import queue
 from queue import Queue
-from threading import Thread
 from threading import Event
 import time
 import os
@@ -72,7 +71,6 @@ class AudioPlayer:
                     continue
 
                 # 加载并播放音频
-                # print(f"播放文件: {filename}")
                 mixer.music.load(filename)
                 mixer.music.play()
 
@@ -83,7 +81,6 @@ class AudioPlayer:
                         break
                     if self.is_recording_event.is_set():
                         mixer.music.stop()
-                        # print(f"停止播放文件：{filename}")
                         # 加入延迟，防止其他线程在filename清空后又加入新的
                         time.sleep(0.15)
                         self._clear_queue(self.playmusic_filename_queue)
@@ -111,65 +108,10 @@ class AudioPlayer:
             except queue.Empty:
                 break
 
-
     def start(self):
         """启动播放线程"""
         self._play_loop()
-    
 
-# 使用示例
+
 if __name__ == "__main__":
-    is_recording_event = Event()
-    playmusic_stopped_event = Event()
-    exit_event = Event()
-    playmusic_filename_queue = Queue() 
-    playeffect_filename_queue = Queue()
-    
-    # 模拟添加音频文件到队列
-    def add_audio_files(playmusic_filename_queue):
-        # 这里替换为你的WAV文件路径
-        for i in range(100):
-            # time.sleep(0.2)
-            playmusic_filename_queue.put(f"zero_shot_{i}.wav")
-
-    # 启动添加文件的线程
-    add_thread = Thread(target=add_audio_files, args=(playmusic_filename_queue,), daemon=True)
-    add_thread.start()
-
-    player = AudioPlayer(
-        is_recording_event=is_recording_event, 
-        playmusic_stopped_event=playmusic_stopped_event, 
-        exit_event=exit_event, 
-        playmusic_filename_queue=playmusic_filename_queue,
-        playeffect_filename_queue=playeffect_filename_queue
-        )
-    audio_player_thread = Thread(target=player.start, daemon=True)
-    audio_player_thread.start()
-
-    # 演示：运行3秒后停止播放并清空队列
-    time.sleep(3)
-    is_recording_event.set()
-    playeffect_filename_queue.put(r"assets\waves\recording.wav")
-
-    time.sleep(1)
-    playeffect_filename_queue.put(r"assets\waves\recorded.wav")
-    time.sleep(0.3)
-
-    player.playmusic_stopped_event.wait()
-    playmusic_stopped_event.set()
-    is_recording_event.clear()
-
-    # 启动添加文件的线程
-    add_thread2 = Thread(target=add_audio_files, args=(playmusic_filename_queue,), daemon=True)
-    add_thread2.start()
-    print("add_audio_files 线程启动")
-
-    time.sleep(4)
-    exit_event.set()
-
-    # 等待播放线程结束
-    audio_player_thread.join()
-    # 等待队列处理完成
-    player.playmusic_filename_queue.join()
-    print("所有任务处理完毕")
-
+    pass

@@ -4,8 +4,7 @@ import subprocess
 import psutil  # 需要安装：pip install psutil
 import webbrowser
 import pyautogui
-import logging
-import warnings
+
 
 class OpenSoftwares:
     def __init__(self, show_logs=False, show_warnings=False):
@@ -99,15 +98,5 @@ class OpenSoftwares:
 
 
 if __name__ == "__main__":
-    path = r"C:\Windows\System32\notepad.exe"
-    open = OpenSoftwares()
-    open.open_application(path, maximize_window=False)
-    # 等待5秒
-    time.sleep(2)
-    # 示例：关闭记事本
-    open.close_application("notepad.exe")
-
-    target_url = "https://www.baidu.com"
-    open.open_website_fullscreen(target_url)
-    open.keymousego("assets/scripts/press_Lwin.json5", show_logs=False, show_warnings=False)
+    pass
     

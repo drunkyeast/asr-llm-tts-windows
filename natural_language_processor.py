@@ -1,8 +1,6 @@
-import re
 import time
 import queue
 from queue import Queue
-from threading import Thread
 from threading import Event
 
 from ollama_client import OllamaClinet
@@ -93,7 +91,6 @@ class NaturalLanguageProcessing:
         else:
             print(f"大模型语言模型 {self.model} 连接不太成功，它可能有点笨……")
 
-
     def _merger(self, response, is_printing=False):
         # 记录是否进入循环，决定chunks是否是剩余内容
         was_loop = False
@@ -131,7 +128,7 @@ class NaturalLanguageProcessing:
          # 定义需要检查的前缀列表
         target_prefixes = {
             "你好小智", "你好小志", "你好小只", "你好小子", 
-            "你好小资", "你好小字", "你好孝子"}
+            "你好小资", "你好小字", "你好孝子", "你好小石"}
  
         # 提取所有汉字和位置
         # 存储(索引, 汉字)元组
@@ -229,88 +226,4 @@ class NaturalLanguageProcessing:
 
 
 if __name__ == "__main__":
-    is_recording_event = Event()
-    nlp_stopped_event = Event()
-    exit_event = Event()
-
-    stt_text_queue = Queue()
-    tts_text_queue = Queue()
-
-    playmusic_filename_queue = Queue()
-    playeffect_filename_queue = Queue()
-
-    # 模拟语音转文字线程
-    def stt():
-        while not exit_event.is_set():
-            if is_recording_event.is_set():
-                text = "你好"
-                stt_text_queue.put(text)
-            time.sleep(1)
-
-
-    # 模拟文字转语音线程
-    def tts():
-        while not exit_event.is_set():
-            try:
-                text = tts_text_queue.get(timeout=0.02)
-                print(f"正在TTS: {text}")
-                # 模拟播放时间
-                time.sleep(1)
-                tts_text_queue.task_done()
-            except queue.Empty:
-                continue
-    
-    # 模拟录音线程
-    def record():
-        time.sleep(5)
-        print("开始录音")
-        is_recording_event.set()
-        time.sleep(3)
-        print("结束录音,等待nlp处理")
-        nlp_stopped_event.wait()
-        print("nlp处理完成")
-        nlp_stopped_event.clear()
-        print("录音状态清除")
-        is_recording_event.clear()
-        time.sleep(5)
-        print("开始录音")
-        is_recording_event.set()
-        time.sleep(3)
-        print("结束录音,等待nlp处理")
-        nlp_stopped_event.wait()
-        print("nlp处理完成")
-        nlp_stopped_event.clear()
-        print("录音状态清除")
-        is_recording_event.clear()
-
-        exit_event.set()
-
-
-    nlp = NaturalLanguageProcessing(
-        stt_text_queue=stt_text_queue,
-        tts_text_queue=tts_text_queue,
-        is_recording_event=is_recording_event,
-        nlp_stopped_event=nlp_stopped_event,
-        exit_event=exit_event,
-        playmusic_filename_queue=playmusic_filename_queue,
-        playeffect_filename_queue=playeffect_filename_queue,
-    )
-
-    stt_thread = Thread(target=stt)
-    tts_thread = Thread(target=tts)
-    nlp_thread = Thread(target=nlp.start)
-    record_thread = Thread(target=record)
-
-    stt_thread.start()
-    tts_thread.start()
-    nlp_thread.start()
-    record_thread.start()
-
-
-    # 等待所有线程完成
-    stt_thread.join()
-    tts_thread.join()
-    nlp_thread.join()
-    record_thread.join()
-
-    print("所有线程已完成")
+    pass

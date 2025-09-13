@@ -1,11 +1,8 @@
 from open_softwares import OpenSoftwares
-from ollama_client import OllamaClinet
 
-import time
 import json
 from queue import Queue
-from threading import Thread
-from threading import Event
+
 
 class InstructionMode:
     """传入实例,这个模式的回答就不要流式传输了"""
@@ -68,8 +65,6 @@ class InstructionMode:
         except TypeError:
             return False
 
-            
-
     def run(self):
         # answer 是个字符串
         print(f"{self.assistant_name}：", end='')
@@ -93,6 +88,7 @@ class InstructionMode:
         self.control.close_application('Weixin.exe')
         self.tts_text_queue.put('为您关闭微信')
         return True
+    
     
     """
     👇 尚未写入提示词或者指令映射的方法, 删了也不影响啥，适合独立使用
@@ -123,18 +119,5 @@ class InstructionMode:
         answer = self._check_json(answer)
 
 
-
 if __name__ == "__main__":
-
-    llm_client = OllamaClinet()
-    input_text = "为我打开微信"
-    instruction_mode = InstructionMode(llm_client, input_text, assistant_name='小智')
-    instruction_mode.run()
-    time.sleep(2)
-    input_text = "为我关闭微信"
-    instruction_mode.input_text = input_text
-    instruction_mode.run()
-    print(llm_client.history)
-    
-    # instruction_mode = InstructionMode()
-    # instruction_mode.json_instruction()
+    pass
