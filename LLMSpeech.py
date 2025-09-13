@@ -1,9 +1,21 @@
-from threading import Thread, Event
 import os
 import platform
+def clear_platform():
+    if platform.system() == "Windows":
+        os.system("cls")
+    else:
+        os.system("clear")
+# 清屏
+clear_platform()
+
+from audio_recorder import LIGHT_GREEN, RESET
+print(F"\n{LIGHT_GREEN}LLMSpeech{RESET} 初始化中...")
+
+
+from threading import Thread, Event
 
 from queues import queues
-from audio_recorder import AudioRecorder, LIGHT_GREEN, RESET
+from audio_recorder import AudioRecorder
 from audio_player import AudioPlayer
 from sensevoice_wrapper import SenseVoiceWrapper
 from natural_language_processor import NaturalLanguageProcessing
@@ -11,13 +23,12 @@ from cosyvoice_wrapper import CosyVoiceWrapper
 
 
 
-
 class LLMSpeech:
     def __init__(self):
-        # 清屏
-        self._clear_platform()
+        # 清屏,不在这清了。再高一点。
+        # self._clear_platform()
         self.threads = []
-        print(F"\n{LIGHT_GREEN}LLMSpeech{RESET} 初始化中...")
+        # print(F"\n{LIGHT_GREEN}LLMSpeech{RESET} 初始化中...")
         self.recorder = AudioRecorder(
             is_recording_event=queues.is_recording_event,
             stt_stopped_event=queues.stt_stopped_event,

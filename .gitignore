@@ -145,3 +145,4 @@ SenseVoice
 /*.wav
 assets/temps
 temps
+/demo_*
