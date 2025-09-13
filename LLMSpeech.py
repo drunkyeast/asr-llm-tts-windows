@@ -1,17 +1,19 @@
 from threading import Thread, Event
 import time
 
-from configs import queues
-from audio_recorder import AudioRecorder
+from queues import queues
+from audio_recorder import AudioRecorder, LIGHT_GREEN, RESET
 from audio_player import AudioPlayer
 from sensevoice_wrapper import SenseVoiceWrapper
 from natural_language_processor import NaturalLanguageProcessing
 from cosyvoice_wrapper import CosyVoiceWrapper
+import audio_recorder
+
 
 class LLMSpeech:
     def __init__(self):
         self.threads = []
-
+        print(F"\n{LIGHT_GREEN}LLMSpeech{RESET} 初始化中...")
         self.recorder = AudioRecorder(
             is_recording_event=queues.is_recording_event,
             stt_stopped_event=queues.stt_stopped_event,
@@ -97,7 +99,7 @@ class LLMSpeech:
             thread.join()
             # print(f"线程{thread.name} 已结束")
 
-        print("程序退出")
+        print(f"\n所有线程均已退出，{LIGHT_GREEN}LLMSpeech{RESET} 退出。再见！\n")
 
 if __name__ == "__main__":
     llm_speech = LLMSpeech()

@@ -76,7 +76,7 @@ class SenseVoiceWrapper:
 
         # 冒充初始化完成标志
         self.stt_stopped_event.set()    
-        print("文字转语音模型 SenseVoice 加载成功！")
+        print("文字转语音模型 SenseVoice 加载成功...")
 
     def _configure_logging(self):
         if not self.show_logs:

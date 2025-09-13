@@ -10,6 +10,29 @@ from queue import Queue
 
 from get_filenames import GetFilename
 
+# 常用终端颜色代码
+RESET = "\033[0m"      # 重置所有样式
+
+# 常规颜色（较柔和）
+BLACK = "\033[30m"     # 黑色
+RED = "\033[31m"       # 红色
+GREEN = "\033[32m"     # 绿色
+YELLOW = "\033[33m"    # 黄色（比红色柔和，推荐）
+BLUE = "\033[34m"      # 蓝色
+MAGENTA = "\033[35m"   # 洋红色
+CYAN = "\033[36m"      # 青蓝色（柔和，推荐）
+WHITE = "\033[37m"     # 白色
+
+# 亮色调（更鲜艳）
+LIGHT_BLACK = "\033[90m"   # 亮黑（灰色）
+LIGHT_RED = "\033[91m"     # 亮红
+LIGHT_GREEN = "\033[92m"   # 亮绿
+LIGHT_YELLOW = "\033[93m"  # 亮黄
+LIGHT_BLUE = "\033[94m"    # 亮蓝
+LIGHT_MAGENTA = "\033[95m" # 亮洋红
+LIGHT_CYAN = "\033[96m"    # 亮青（柔和，推荐）
+LIGHT_WHITE = "\033[97m"   # 亮白
+
 class AudioRecorder:
     """音频录制类，支持自定义按键控制录音开始和停止"""
     
@@ -103,7 +126,9 @@ class AudioRecorder:
 
         if not self.is_recording:
             if self.enable_print:
-                print(f"开始录音... (松开{self._get_key_name()}停止)")
+                RESET = "\033[0m"
+                print()
+                print(f"{RED}录音中... (松开{self._get_key_name().upper()}停止){RESET}")
             self.is_recording = True
             # 记录录音开始时间
             self.recording_start_time = time.time()
@@ -137,7 +162,7 @@ class AudioRecorder:
             if recording_duration < self.min_recording_duration:
                 sleep_time = self.min_recording_duration - recording_duration
                 if self.enable_print:
-                    print(f"录音时长不足{self.min_recording_duration}秒，已取消")
+                    print(f"录音时长不足{self.min_recording_duration}秒，请注意")
                 time.sleep(sleep_time)
 
 
@@ -202,6 +227,7 @@ class AudioRecorder:
         try:
             # 退出程序,需要删除文件
             if self.use_exit_key and key == self.exit_key:
+                print(f"\n正在退出 {LIGHT_GREEN}LLMSpeech{RESET}...")
                 self.exit_event.set()
                 if self.delete_recording:
                     for filename in self.filenames:
@@ -218,23 +244,55 @@ class AudioRecorder:
         except Exception as e:
             print(f"释放处理错误: {e}")
 
-    def start(self):
-        """开始监听键盘事件"""
-        key_name = self._get_key_name()
+    def _waiting_start(self):
+        """等待各个模块启动成功"""
         self.nlp_stopped_event.wait()
         self.stt_stopped_event.wait()
         self.tts_stopped_event.wait()
-        # self.playmusic_stopped_event.wait()
+        self.playmusic_stopped_event.wait()
 
         self.stt_stopped_event.clear()
         self.nlp_stopped_event.clear()
         self.tts_stopped_event.clear()
-        # self.playmusic_stopped_event.clear()
+        self.playmusic_stopped_event.clear()
 
+        self._start_success()
+      
+    def _start_success(self):
+        # 定义颜色代码
+        BOLD_LIGHT_GREEN = "\033[1;92m"
+
+        # 消息内容
+        message = "🌟 LLMSpeech 启动成功！🌟"
+
+        # 计算实际字符长度（中文算2个字符宽度）
+        def str_width(s):
+            return sum(2 if ord(c) > 127 else 1 for c in s)
+
+        msg_width = str_width(message)
+        total_width = msg_width + 4  # 两边各加2个空格
+
+        # 顶部边框
+        print(f"{LIGHT_BLUE}╔{'═' * total_width}╗{RESET}")
+
+        # 内容行 - 使用居中对齐确保两侧空格相等
+        print(f"{LIGHT_BLUE}║{RESET}  {BOLD_LIGHT_GREEN}{message}{RESET}  {LIGHT_BLUE}║{RESET}")
+
+        # 底部边框
+        print(f"{LIGHT_BLUE}╚{'═' * total_width}╝{RESET}")
+
+    def start(self):
+        """开始监听键盘事件"""
+        self._waiting_start()
+
+        key_name = self._get_key_name()
         if self.enable_print :
-            print(f"按{key_name}开始录音，松开{key_name}停止录音", end="")
+            print(f"按 {LIGHT_RED}{key_name.upper()}{RESET} 开始录音，松开 {LIGHT_RED}{key_name.upper()}{RESET} 停止录音", end="")
         if self.use_exit_key and self.enable_print:
-            print(f",按{self.exit_key.name}退出程序")
+            print(f",按 {LIGHT_RED}{self.exit_key.name.upper()}{RESET} 退出程序")
+            for _ in range(34):
+                print("=", end="")
+            print()
         else:
             print()
         

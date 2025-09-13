@@ -33,6 +33,10 @@ class AudioPlayer:
         # 初始化pygame音频混合器
         pygame.init()
         mixer.init()
+
+        # 初始化成功
+        self.playmusic_stopped_event.set()
+        print("音频播放模块 pygame 混音器初始化成功...")
         
     def _play_loop(self):
         """播放循环，处理队列中的音频文件"""

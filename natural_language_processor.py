@@ -88,12 +88,14 @@ class NaturalLanguageProcessing:
         # 冒充初始化完成标志
         self.nlp_stopped_event.set()
         if text == "好":
-            print(f"大模型语言模型 {self.model} 连接成功!")
+            print(f"大模型语言模型 {self.model} 连接成功...")
         else:
             print(f"大模型语言模型 {self.model} 连接不太成功，它可能有点笨……")
 
 
     def _merger(self, response, is_printing=False):
+        # 记录是否进入循环，决定chunks是否是剩余内容
+        was_loop = False
         # 合并token长度
         tokens = 0
         # 分为两级合并, 短一点比较适合 CosyVoice 输出语音
@@ -101,6 +103,7 @@ class NaturalLanguageProcessing:
         tokens_2 = 29
         chunks = ''
         for chunk in response:
+            was_loop = True
             if is_printing:
                 print(chunk, end="", flush=True)
             tokens += 1
@@ -115,9 +118,7 @@ class NaturalLanguageProcessing:
                 tokens = 0
 
         # 处理剩余内容
-        if chunks:
-            if is_printing:
-                print(chunks, end="", flush=True)
+        if chunks and was_loop:
             yield(chunks)
         if is_printing:
             print()
