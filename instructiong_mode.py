@@ -1,5 +1,5 @@
 from open_softwares import OpenSoftwares
-
+from ollama_client import OllamaClient
 import json
 from queue import Queue
 
@@ -8,14 +8,16 @@ class InstructionMode:
     """传入实例,这个模式的回答就不要流式传输了"""
     def __init__(
             self, 
-            tts_text_queue: Queue,
-            playmusic_filename_queue: Queue,
-            playeffect_filename_queue: Queue,
+            tts_text_queue=Queue(),
+            playmusic_filename_queue=Queue(),
+            playeffect_filename_queue=Queue(),
             
-            llm_client, 
+            llm_client=OllamaClient(), 
             input_text='', 
             system_prompt='', 
-            assistant_name='小智'):
+            assistant_name='小智'
+            ):
+        
         """1. 若改变指令映射, 2. 需要配置方法，3. 需要修改系统提示词"""
         self.command_mapping = {
             '无法识别您的指令': self.instruction_error,
@@ -98,10 +100,10 @@ class InstructionMode:
             self.check_json_loop = 3
             return answer
         elif self.check_json_loop > 0:
-            instruction = "Error: 请严格按照 `json` 格式回复，请检查格式。以 `{` 开头， `}` 结尾"
+            instruction = "Error: 请严格按照 `json` 格式回复，请检查格式。以 `{` 作为开头， `}` 作为结尾"
             print(f"系统自动回复：{instruction}, 倒数 {self.check_json_loop} 次")
             print(f"{self.assistant_name}：", end='')
-            new_answer = self.llm_client.chat_print(instruction)
+            new_answer = self.llm_client.chat_print(instruction, is_printing=True)
             self.check_json_loop -= 1
             # 依旧是递归
             return self._check_json(new_answer)
@@ -109,15 +111,25 @@ class InstructionMode:
             self.check_json_loop = 3
             return "指令无法识别"
         
-    def json_instruction(self):
+    def json_instruction(self, input_text='', input_text_path="assets/prompts/insturction_prompt_json_user.txt", system_prompt_path="assets/prompts/insturction_prompt_json_sys.txt", is_print=True):
         self.llm_client.history = []
-        with open('assets/prompts/insturction_prompt_json.txt', 'r', encoding='utf-8') as f:
+        with open(system_prompt_path, 'r', encoding='utf-8') as f:
             system_prompt = f.read()
+        if not input_text:
+            with open(input_text_path, 'r', encoding='utf-8') as f:
+                input_text = f.read()
         # 故意误导
-        input_text = "把空调调高10度,以 ```json 开头"
-        answer = self.llm_client.chat_print(input_text, system_prompt=system_prompt)
+        if is_print:
+            print(f"系统提示词：\n{system_prompt}")
+            print(f"\n用户指令：\n{input_text}")
+        print(f"{self.assistant_name}：", end='')
+        answer = self.llm_client.chat_print(user_prompt=input_text, system_prompt=system_prompt)
         answer = self._check_json(answer)
+
+        return answer
 
 
 if __name__ == "__main__":
-    pass
+    mode = InstructionMode()
+    mode.llm_client.model = 'qwen3:30b-a3b-instruct-2507-q8_0'
+    mode.json_instruction()

@@ -3,7 +3,7 @@ import queue
 from queue import Queue
 from threading import Event
 
-from ollama_client import OllamaClinet
+from ollama_client import OllamaClient
 from instructiong_mode import InstructionMode
 
 
@@ -34,7 +34,7 @@ class NaturalLanguageProcessing:
             is_default_options=True,
             clean_markdown=False,
             # 可扩展，更换 openai 需要手写一个客户端，使用格式需要与 OllamaClient 相同
-            llm_client=OllamaClinet,
+            llm_client=OllamaClient,
             ):
         # 队列啥的
         self.is_recording_event = is_recording_event
@@ -188,6 +188,12 @@ class NaturalLanguageProcessing:
                 queue.task_done()
             except queue.Empty:
                 break
+
+    def dialogue(self, input_text):
+        """
+        一般对话
+        """
+        self._choice_mode(input_text)
 
     def dialogue_loop(self):
         """

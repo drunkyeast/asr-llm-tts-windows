@@ -3,7 +3,7 @@ import json
 import re
 from threading import Event
 
-class OllamaClinet:
+class OllamaClient: 
     """每一个实例对应一轮对话"""
     def __init__(
             self, 
@@ -67,8 +67,6 @@ class OllamaClinet:
             for line in response.iter_lines():
                 # 通常情况下不会有空行，如果网络不好会有，所以要加入if line过滤
                 if line:
-                    # {"model":"qwen3:0.6b","created_at":"2025-09-03T08:20:06.6863756Z","message":{"role":"assistant","content":"字"},"done":false}{"model":"qwen3:0.6b","created_at":"2025-09-03T08:20:06.7212439Z","message":{"role":"assistant","content":""},"done_reason":"stop","done":true,"total_duration":790302200,"load_duration":95949700,"prompt_eval_count":30,"prompt_eval_duration":6236700,"eval_count":16,"eval_duration":686666200}
-                    # print(line.decode('utf-8'))
                     chunk = json.loads(line)
                     if "message" in chunk:
                         # {'role': 'assistant', 'content': '吗'}
@@ -128,5 +126,15 @@ class OllamaClinet:
 
 
 if __name__ == "__main__":
-    client = OllamaClinet()
-    print(client.single_chat_print("你好"))
+    client = OllamaClient(model="qwen3:30b-a3b-instruct-2507-q8_0")
+    client.chat_print("你好")
+    client.chat_print("你是谁？")
+    for _ in client.history:
+        print(_)
+    """
+    .history 列表格式，用于伪造对话记录
+    {'role': 'user', 'content': '你好'}
+    {'role': 'assistant', 'content': '你好！有什么我可以帮你的吗？😊'}
+    {'role': 'user', 'content': '你是谁？'}
+    {'role': 'assistant', 'content': '你好呀！我是Qwen，是阿里云研发的超大规模语言模型。你可以叫我通义千问，也可以叫我Qwen～我是一个热爱学习、乐于助人的AI朋友，可以陪你聊天、帮你写故事、写公文、写邮件、写剧本，还能编程、回答问题、提供各种信息和建议。有什么我可以帮你的吗？✨'}
+    """
