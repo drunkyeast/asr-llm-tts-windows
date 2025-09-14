@@ -4,7 +4,7 @@ from queue import Queue
 from threading import Event
 
 from ollama_client import OllamaClient
-from instructiong_mode import InstructionMode
+from instruction_mode import InstructionMode
 
 
 class NaturalLanguageProcessing:

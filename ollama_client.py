@@ -126,9 +126,13 @@ class OllamaClient:
 
 
 if __name__ == "__main__":
-    client = OllamaClient(model="qwen3:30b-a3b-instruct-2507-q8_0")
+    client = OllamaClient(
+        model="qwen3:30b-a3b-instruct-2507-q8_0",
+        temperature=0.55,
+        num_ctx=45000,
+        )
     client.chat_print("你好")
-    client.chat_print("你是谁？")
+    client.chat_print("给我写一篇科幻小说吧")
     for _ in client.history:
         print(_)
     """
