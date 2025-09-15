@@ -166,9 +166,41 @@ class NaturalLanguageProcessing:
         to_stop_instruction_thread = Thread(target=self._instruction_event, daemon=True)
         to_stop_instruction_thread.start()
 
+    def remove_emojis_and_music(self, text):
+        """
+        移除字符串中情感符号和音乐符号
+        
+        参数:
+            text (str): 包含符号的字符串
+            
+        返回:
+            str: 去除指定符号后的字符串
+        """
+        # 包含情感符号和音乐符号的Unicode范围
+        pattern = re.compile("["
+                            # 情感表情符号
+                            u"\U0001F600-\U0001F64F"  # 核心情感表情
+                            u"\U0001F910-\U0001F91F"  # 面部表情扩展
+                            u"\U0001F920-\U0001F92F"  # 情感相关手势
+                            u"\U0001F610-\U0001F61F"  # 面部情感细节
+                            u"\u2639-\u263B"          # 简单表情符号
+                            u"\u2764"                  # 爱心符号
+                            
+                            # 音乐符号
+                            u"\U0001F3B0-\U0001F3B6"  # 乐器符号
+                            u"\U0001F3BC-\U0001F3BF"  # 音乐相关符号
+                            u"\u266A-\u266F"          # 基本音乐符号（音符等）
+                            u"\U0001F170-\U0001F171"  # 音乐符号变体
+                            u"\U0001F940-\U0001F94F"  # 音乐相关符号
+                            "]+", flags=re.UNICODE)
+        
+        return pattern.sub(r'', text)
+
     def _choice_mode(self, input_text):
         # 前处理
         input_text_new = self._rename_first_chinese_chars(input_text)
+
+        input_text_new = self.remove_emojis_and_music(input_text_new)
 
         if input_text_new=="" or input_text_new.isspace():
             print(f"{self.user_name}没有说话")

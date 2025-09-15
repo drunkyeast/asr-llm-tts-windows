@@ -27,7 +27,7 @@ text = rich_transcription_postprocess(res[0]["text"])
 print(text)
 
 # 本地模型目录
-# model_dir = str(pathlib.Path.home()) + "/.cache/modelscope/hub/models/iic"
+# model_dir = str(pathlib.Path.home()) + "/.cache/modelscope/hub/iic"
 
 # model = AutoModel(
 #     model=model_dir + "/SenseVoiceSmall",
