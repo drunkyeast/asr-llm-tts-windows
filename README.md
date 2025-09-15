@@ -161,7 +161,11 @@ pip install -r requirements-windows.txt
 pip install -r requirements.txt
 ```
 
-注意 onnxruntime 需要连接微软相关网站，镜像站没有。pytorch 可以安装 cpu 版本，速度会慢。
+注意 onnxruntime 需要连接微软相关网站，镜像站没有，但是 windows 平台不需要下载 gpu 版本，所以可以直接注释掉第二行。
+
+pytorch 如果去掉第一行，就会安装 cpu 版本，速度会慢。
+
+如果网络连接不畅，可以下载 UsbEAm Hosts Editor，配置 github pytorch ollama 的 host 文件。
 
 将 assets/pys/wetext.py 覆盖复制到 wetext 包，参考路径 `C:\Users\yourname\miniconda3\envs\llmspeech\Lib\site-packages\wetext` 这样 wetext 就不会在每次启动时联网了
 
