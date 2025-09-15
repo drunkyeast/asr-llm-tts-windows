@@ -1,7 +1,7 @@
 import time
 import queue
 from queue import Queue
-from threading import Event
+from threading import Event, Thread
 
 from ollama_client import OllamaClient
 from instruction_mode import InstructionMode
@@ -64,6 +64,9 @@ class NaturalLanguageProcessing:
         self.repeat_penalty = repeat_penalty
         self.is_default_options = is_default_options
         self.clean_markdown = clean_markdown
+        # 一轮指令模式停止标志, 停止后设置为False,在下文关联is_recording_event
+        self.stop_instruction_mode_event = Event()
+        self.instruction_mode_start_event = Event()
 
         # 实例化 llm_client
         self.llm_client = llm_client(
@@ -149,6 +152,19 @@ class NaturalLanguageProcessing:
                 # 返回新的字符串
                 return f"你好小智{after_nth_char}"
         return text
+    
+    def _instruction_event(self):
+        while not self.exit_event.is_set():
+            # 等待上一轮指令模式真正退出（下一轮指令的开始）
+            self.instruction_mode_start_event.wait()
+            self.instruction_mode_start_event.clear()
+            self.is_recording_event.wait()
+            # 指令模式需要退出
+            self.stop_instruction_mode_event.set()
+
+    def _to_stop_instruction(self):
+        to_stop_instruction_thread = Thread(target=self._instruction_event, daemon=True)
+        to_stop_instruction_thread.start()
 
     def _choice_mode(self, input_text):
         # 前处理
@@ -162,14 +178,20 @@ class NaturalLanguageProcessing:
 
         if input_text_new.startswith("你好小智"):
             # 进入指令模式,该模式需要大模型回复特定格式内容。包含了指令执行，错误回复处理
+            self.stop_instruction_mode_event.clear()
+            self.instruction_mode_start_event.set()
+
             instruction_mode = InstructionMode(
                 llm_client=self.llm_client, 
                 input_text=input_text_new, 
                 assistant_name=self.assistant_name,
                 tts_text_queue=self.tts_text_queue,
                 playmusic_filename_queue=self.playmusic_filename_queue,
-                playeffect_filename_queue=self.playeffect_filename_queue)
-            return instruction_mode.run()
+                playeffect_filename_queue=self.playeffect_filename_queue,
+                stop_instruction_event=self.stop_instruction_mode_event,
+                )
+            instruction_mode.run()
+            # 指令模式退出
         else:
             # 聊天模式
             with open('assets/prompts/chat_prompt.txt', 'r', encoding='utf-8') as f:
@@ -199,6 +221,9 @@ class NaturalLanguageProcessing:
         """
         对话循环
         """
+        # 指令模式停止标志线程，指令模式什么时候停要听它的
+        self._to_stop_instruction()
+        
         while not self.exit_event.is_set():
             if self.is_recording_event.is_set():
                 if not self.was_interrupted:

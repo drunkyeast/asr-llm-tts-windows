@@ -2,6 +2,7 @@ from open_softwares import OpenSoftwares
 from ollama_client import OllamaClient
 import json
 from queue import Queue
+from threading import Event
 
 
 class InstructionMode:
@@ -15,7 +16,8 @@ class InstructionMode:
             llm_client=OllamaClient(), 
             input_text='', 
             system_prompt='', 
-            assistant_name='小智'
+            assistant_name='小智',
+            stop_instruction_event=Event(),
             ):
         
         """1. 若改变指令映射, 2. 需要配置方法，3. 需要修改系统提示词"""
@@ -40,6 +42,8 @@ class InstructionMode:
         self.tts_text_queue = tts_text_queue
         self.playmusic_filename_queue = playmusic_filename_queue
         self.playeffect_filename_queue = playeffect_filename_queue
+        # 指令模式停止标志
+        self.stop_instruction_event = stop_instruction_event
 
     def _check_command(self, answer):
         """防止大模型不按要求回复"""
