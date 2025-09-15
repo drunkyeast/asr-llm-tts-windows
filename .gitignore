@@ -144,5 +144,5 @@ CosyVoice2
 SenseVoice
 /*.wav
 assets/temps
-temps
+temps/*.wav
 /demo_*

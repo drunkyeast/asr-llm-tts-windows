@@ -1,6 +1,11 @@
-## 环境部署
+## 1. 项目名称 LLMSpeech
 
-### 1. 前期准备
+通过开源项目：语音转文字模型 SenseVoice，文字转语音模型 CosyVoice2，大语言模型服务 Ollama，键盘鼠标宏 KeymouseGo。LLMSPeech 可实现地语音聊天、控制电脑做出简单操作的功能。
+
+
+## 2. 环境部署
+
+### 2.1. 前期准备
 
 Windows
 
@@ -19,7 +24,7 @@ ollama run qwen3:4b-instruct
 ollama run qwen3:32b-q8_0
 ```
 
-### 2. 安装虚拟环境
+### 2.2. 安装虚拟环境
 
  [Miniconda(清华源)](https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/)， 下载 Miniconda3-py313_25.5.1-1-Windows-x86_64.exe 版本，安装时勾选 `Add Miniconda3 to my PATH environment variable`
 
@@ -52,9 +57,9 @@ conda upgrade pip
 
 ```
 
-### 3. 单独测试各个模块和环境配置，可省略
+### 2.3. 单独测试各个模块和环境配置，可省略
 
-#### 1. 安装 SenseVoice， 下载环境可省略
+#### 2.3.1. 安装 SenseVoice， 下载环境可省略
 
 SenseVoice 下载，配置环境，运行 python 脚本自动下载模型,等待显示成功。默认下载模型位置为 `.cache\modelscope\hub\models\iic`，
 其中 `speech_fsmn_vad_zh-cn-16k-common-pytorch` 是 AuroModel 类的 `vad_model` 参数, `SenseVoiceSmall` 是 AuroModel 类的 `model` 参数。
@@ -99,7 +104,7 @@ except Exception as e:
 将 demo_sensevoice.py 复制到 LLMSpeech 目录下，应该可以运行
 
 
-#### 2. 安装 CosyVoice，下载环境可省略
+#### 2.3.2. 安装 CosyVoice，下载环境可省略
 
 CosyVoice,默认下载模型位置在 pretrained_models/CosyVoice2-0.5B
 
@@ -144,7 +149,7 @@ except Exception as e:
 
 至此， CosyVoice 还有一个小问题，就是无法断网运行。将 assets/pys/wetext.py 覆盖复制到 wetext 包，参考路径 `C:\Users\yourname\miniconda3\envs\cosyvoice\Lib\site-packages\wetext` 这样 wetext 就不会在每次启动时联网了
 
-#### 3. 安装 KeymouseGo，下载环境可省略
+#### 2.3.3. 安装 KeymouseGo，下载环境可省略
 
 ```powershell
 git clone https://github.com/taojy123/KeymouseGo.git
@@ -153,23 +158,21 @@ pip install -r requirements-windows.txt
 
 ```
 
-### 4. 配置环境
+### 2.4. 配置环境
 
-#### 4.1 安装依赖
+#### 2.4.1 安装依赖
 
 ```powershell
 pip install -r requirements.txt
 ```
 
-注意 onnxruntime 需要连接微软相关网站，镜像站没有，但是 windows 平台不需要下载 gpu 版本，所以可以直接注释掉第二行。
+4.1.1 如果没有英伟达显卡，就注释掉第一行 `--extra-index-url https://download.pytorch.org/whl/cu121`，此时会会安装 pytorch cpu 版本，速度会慢。
 
-pytorch 如果去掉第一行，就会安装 cpu 版本，速度会慢。
+4.1.2如果网络连接不畅，可以下载 [UsbEAm Hosts Editor](https://www.dogfight360.com/blog/18627/)，自动优化 github, pytorch, ollama 的 host 文件。
 
-如果网络连接不畅，可以下载 UsbEAm Hosts Editor，配置 github pytorch ollama 的 host 文件。
+4.1.3 此时程序中的 wetext 会在启动时自动联网， LLMSpeech 无法断网运行。将 assets/pys/wetext.py 覆盖复制到 wetext 包，参考路径 `C:\Users\yourname\miniconda3\envs\llmspeech\Lib\site-packages\wetext` 这样 wetext 就不会在每次启动时联网了
 
-将 assets/pys/wetext.py 覆盖复制到 wetext 包，参考路径 `C:\Users\yourname\miniconda3\envs\llmspeech\Lib\site-packages\wetext` 这样 wetext 就不会在每次启动时联网了
-
-#### 4.2 克隆必要仓库
+#### 2.4.2 克隆必要仓库
 
 ```powershell
 git clone https://github.com/FunAudioLLM/SenseVoice.git
@@ -180,22 +183,22 @@ git submodule update --init --recursive
 ```
 将 CosyVoice 重命名为 CosyVoice2, 然后把里面的 cosyvoice 文件夹复制到 LLMSpeech 根目录
 
-#### 4.3 安装 CosyVoice-0.5B 模型
+#### 2.4.3 安装 CosyVoice-0.5B 模型
 
 ```powershell
 python demo/download_cosyvoice-0.5B.py
 ```
 
-#### 4.4 下载其他模型
+#### 2.4.4 下载其他模型
 
 将 demo 文件夹下的 demo_cosyvoice.py 和 demo_sensevoice.py 复制到 LLMSpeech 根目录运行。
 其中运行 demo_sensevoice.py 后会自动下载需要的模型。
 
-### 5. 运行
+### 2.5. 运行
 
 运行 LLMSpeech.py 即可
 
-#### 5.1 双击运行
+#### 2.5.1 双击运行
 
 如果是 Windows 10 系统需要去应用商店自行下载 Windows Terminal，Windows 11 自带 Windows Terminal。
 双击 LLMSpeech.bat 即可运行。
