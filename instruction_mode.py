@@ -117,7 +117,7 @@ class InstructionMode:
         
     def json_instruction(self, input_text='', input_text_path="assets/prompts/insturction_prompt_json_user.txt", system_prompt_path="assets/prompts/insturction_prompt_json_sys.txt", is_print=True):
         self.llm_client.history = []
-        if not system_prompt：
+        if not system_prompt:
             with open(system_prompt_path, 'r', encoding='utf-8') as f:
                 system_prompt = f.read()
         if not input_text:

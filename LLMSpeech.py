@@ -9,7 +9,7 @@ def clear_platform():
 clear_platform()
 PROJECT_NAME = "LLMSpeech"
 from audio_recorder import LIGHT_GREEN, RESET
-print(F"\n{LIGHT_GREEN}{PROJECT_NAME}{RESET} 启动中...")
+print(F"{LIGHT_GREEN}{PROJECT_NAME}{RESET} 启动中...")
 print("[启动进度]")
 
 
