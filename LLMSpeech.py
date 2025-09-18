@@ -13,7 +13,7 @@ print(F"{LIGHT_GREEN}{PROJECT_NAME}{RESET} 启动中...")
 print("[启动进度]")
 
 
-from threading import Thread, Event
+from threading import Thread
 
 from queues import queues
 from audio_recorder import AudioRecorder
@@ -25,10 +25,7 @@ from cosyvoice_wrapper import CosyVoiceWrapper
 
 class LLMSpeech:
     def __init__(self):
-        # 清屏,不在这清了。再高一点。
-        # self._clear_platform()
         self.threads = []
-        # print(F"\n{LIGHT_GREEN}LLMSpeech{RESET} 初始化中...")
         self.recorder = AudioRecorder(
             is_recording_event=queues.is_recording_event,
             stt_stopped_event=queues.stt_stopped_event,
@@ -84,12 +81,6 @@ class LLMSpeech:
             delete_audio=True
         )
 
-    def _clear_platform(self):
-        if platform.system() == "Windows":
-            os.system("cls")
-        else:
-            os.system("clear")
-
     def start(self):
         """原绳，启动！"""
         # 音频录制线程,总控线程
@@ -119,7 +110,6 @@ class LLMSpeech:
         # 等待所有线程完成
         for thread in self.threads:
             thread.join()
-            # print(f"线程{thread.name} 已结束")
 
         print(f"\n所有线程均已退出，{LIGHT_GREEN}LLMSpeech{RESET} 退出。再见！\n")
 
