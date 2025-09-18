@@ -1,4 +1,5 @@
 import time
+import re
 import queue
 from queue import Queue
 from threading import Event, Thread
@@ -28,6 +29,7 @@ class NaturalLanguageProcessing:
             keep_alive=300,
             think=False,
             num_ctx=4096,
+            temperature=0.7,
             top_p=0.8,
             top_k=20,
             repeat_penalty=1,
@@ -59,6 +61,7 @@ class NaturalLanguageProcessing:
         self.keep_alive = keep_alive
         self.think = think
         self.num_ctx = num_ctx
+        self.temperature = temperature
         self.top_p = top_p
         self.top_k = top_k
         self.repeat_penalty = repeat_penalty
@@ -76,6 +79,7 @@ class NaturalLanguageProcessing:
             keep_alive=self.keep_alive,
             think=self.think,
             num_ctx=self.num_ctx,
+            temperature=self.temperature,
             top_p=self.top_p,
             top_k=self.top_k,
             repeat_penalty=self.repeat_penalty,

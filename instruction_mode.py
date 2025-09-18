@@ -115,7 +115,7 @@ class InstructionMode:
             self.check_json_loop = 3
             return "指令无法识别"
         
-    def json_instruction(self, input_text='', input_text_path="assets/prompts/insturction_prompt_json_user.txt", system_prompt_path="assets/prompts/insturction_prompt_json_sys.txt", is_print=True):
+    def json_instruction(self, input_text='', input_text_path="assets/prompts/insturction_prompt_json_user.txt", system_prompt='', system_prompt_path="assets/prompts/insturction_prompt_json_sys.txt", is_print=True):
         self.llm_client.history = []
         if not system_prompt:
             with open(system_prompt_path, 'r', encoding='utf-8') as f:
