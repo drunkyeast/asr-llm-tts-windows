@@ -25,7 +25,9 @@ class NaturalLanguageProcessing:
             user_name="用户",
             host="localhost",
             port="11434",
-            model="qwen3:4b-instruct",
+            # model="qwen3:4b-instruct", # 注意模型名字, ollama run xxx来下载
+            # model="qwen3:4b", # 这个好像是思考模型, instruct反而不是思考模型.
+            model="qwen3:0.6b", 
             keep_alive=300,
             think=False,
             num_ctx=4096,
@@ -90,7 +92,8 @@ class NaturalLanguageProcessing:
         )
 
         text = self.llm_client.single_chat_print(user_prompt="好的，现在测试你作为大模型的语言理解能力。现在请你严格按照要求回复单个字，且只能回复这个字：好。", is_printing=False)
-        # print(text)
+        print(text)
+        print("什么都没有输出吗?")
         # 冒充初始化完成标志
         self.nlp_stopped_event.set()
         if text == "好":

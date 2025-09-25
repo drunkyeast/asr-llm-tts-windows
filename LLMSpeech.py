@@ -48,6 +48,7 @@ class LLMSpeech:
             playeffect_filename_queue=queues.playeffect_filename_queue
         )
 
+        # 这儿注意一下, 改了SenseVoice的模型路径
         self.sensevoice_warpper = SenseVoiceWrapper(
             is_recording_event=queues.is_recording_event,
             stt_stopped_event=queues.stt_stopped_event,
@@ -57,6 +58,7 @@ class LLMSpeech:
             show_tqdm=False
         )
 
+        # 这里面也注意, 模型名字的选择, 选择非思考模型.
         self.nlp = NaturalLanguageProcessing(
             is_recording_event=queues.is_recording_event,
             nlp_stopped_event=queues.nlp_stopped_event,

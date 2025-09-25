@@ -21,8 +21,10 @@ class SenseVoiceWrapper:
 
                  recording_filename_queue: Queue,
                  stt_text_queue: Queue,
-
-                 model_dir: str=str(pathlib.Path.home()) + "/.cache/modelscope/hub/iic",
+                
+                 # model_dir: str=str(pathlib.Path.home()) + "/.cache/modelscope/hub/iic",
+                 # 我拷贝到项目的根目录下了.
+                 model_dir: str="SenseVoice/pretrained_models",
                  stt_model: str="SenseVoiceSmall",
                  vad_model: str="speech_fsmn_vad_zh-cn-16k-common-pytorch",
                  device: str="cuda:0",
