@@ -246,7 +246,7 @@ class CosyVoiceWrapper:
         while not self.exit_event.is_set():
             if self.is_recording_event.is_set():
                 if not self.was_interrupted:
-                    self._clear_queue(self.tts_text_queue)
+                    self._clear_queue(self.tts_text_queue) # 清空队列
                     self.tts_stopped_event.set()
                     self.was_interrupted = True
                 time.sleep(0.02)
@@ -256,7 +256,8 @@ class CosyVoiceWrapper:
 
             try:
                 # 循环等待时间
-                text = self.tts_text_queue.get(timeout=0.02)
+                text = self.tts_text_queue.get(timeout=0.02) # 又从这个队列中获取. 最多等0.02秒.
+                # 如果queue中有数据就立刻返回, 如果 queue中没有数据, 就等待最多0.02秒. 然后会抛出异常.
 
                 # 再次检查录音状态
                 if self.is_recording_event.is_set():
@@ -270,7 +271,7 @@ class CosyVoiceWrapper:
 
                 with self._tqdm_controls():
                     # 生成语音
-                    results = self.cosyvoice.inference_zero_shot(
+                    results = self.cosyvoice.inference_zero_shot( # CosyVoice合成语音
                         text,
                         self.prompt_text,
                         prompt_speech_16k
@@ -287,8 +288,9 @@ class CosyVoiceWrapper:
                         self.filenames.append(output_path)
                         # 加入队列,再次加入检测是否正在录音
                         if not self.is_recording_event.is_set():
-                            self.playmusic_queue.put(output_path)
-                    self.tts_text_queue.task_done()
+                            self.playmusic_queue.put(output_path) # 把音频放到这里面, 后续再播放?
+                            # 这儿命名有些问题, 它就是queues.playmusic_filename_queue, 乜咯线程都有的. 逼得线程名字叫playmusic_filename_queue
+                    self.tts_text_queue.task_done() # 这是事件, 处理完后, 通知其他进程.
 
             except queue.Empty:
                 continue

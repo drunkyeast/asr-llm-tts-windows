@@ -132,7 +132,7 @@ class AudioRecorder:
             # 记录录音开始时间
             self.recording_start_time = time.time()
             # 通知其他线程录音开始
-            self.is_recording_event.set()
+            self.is_recording_event.set() # （通知其他线程录音开始）
             # 推送录音开始提示音
             self.playeffect_filename_queue.put(r"assets\waves\recording.wav")
             # 创建音频流
@@ -167,7 +167,7 @@ class AudioRecorder:
                 self.stream.stop()
                 self.stream.close()
 
-            # 等待其他线程处理完成
+            # 等待其他线程处理完成, 等待其他线程处理完后, 会设置为True, 然后这里的代码才能继续执行.
             self.stt_stopped_event.wait()
             self.nlp_stopped_event.wait()
             self.tts_stopped_event.wait()
@@ -184,12 +184,12 @@ class AudioRecorder:
             # 推送录音结束提示音
             self.playeffect_filename_queue.put(r"assets\waves\recorded.wav")
 
-            # 合并录音数据并保存
+            # 合并录音数据并保存 
             if self.use_get_filename:
                 self.output_file = self.recording_filename.get_filename()
             write(self.output_file, self.samplerate, numpy.concatenate(self.recording_data))
-
-            self.recording_filename_queue.put(self.output_file)
+            # 合并录音数据并保存, 然后传递, 这样传递的......wav mp3
+            self.recording_filename_queue.put(self.output_file) # 传递给STT! ASR
             self.filenames.append(self.output_file)
             # 记录上次录音结束时间
             self.last_recording_end_time = time.time()
@@ -219,18 +219,18 @@ class AudioRecorder:
                         os.remove(filename)
                 return False
 
-            if key == self.record_key:
-                threading.Thread(target=self.start_recording, daemon=True).start()
+            if key == self.record_key: # F8键 # 进入start_recording看看
+                threading.Thread(target=self.start_recording, daemon=True).start() 
         except Exception as e:
             print(f"按键处理错误: {e}")
 
     def on_release(self, key):
-        """按键松开事件处理"""
+        """按键松开事件处理: 将内存中的音频数据合并并保存为.wav文件"""
         try:
             if key == self.exit_key2_pressed:
                 self.exit_pressed = False
                 return
-            if key == self.record_key:
+            if key == self.record_key: # F8键松开 # 进入stop_recording看看
                 self.stop_recording()
         except Exception as e:
             print(f"释放处理错误: {e}")

@@ -61,7 +61,8 @@ class AudioPlayer:
 
             try:
                 # 使用非阻塞方式获取队列元素，设置超时避免无限阻塞
-                filename = self.playmusic_filename_queue.get(timeout=0.02)
+                filename = self.playmusic_filename_queue.get(timeout=0.02)  # 又从这个队列中获取.
+                # 当这个queue中有数据就立刻返回, 如果 queue中没有数据, 就等待最多0.02秒, 然后会抛出异常.
 
                 # 在播放前再次检查录音状态
                 if self.is_recording_event.is_set():
@@ -71,8 +72,8 @@ class AudioPlayer:
                     continue
 
                 # 加载并播放音频
-                mixer.music.load(filename)
-                mixer.music.play()
+                mixer.music.load(filename) # 加载音频
+                mixer.music.play() # 播放音频
 
                 # 播放过程中持续检查状态
                 while mixer.music.get_busy():

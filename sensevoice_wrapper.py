@@ -159,8 +159,8 @@ class SenseVoiceWrapper:
     def transcribe_loop(self):
         """主循环"""
         while not self.exit_event.is_set():
-            if self.is_recording_event.is_set():
-                if not self.was_interrupted:
+            if self.is_recording_event.is_set(): # 所有循环都有这一部分
+                if not self.was_interrupted: # # 正在录音时 → 停下手头工作，设置为停止状态  
                     self._clear_queue(self.recording_filename_queue)
                     self.stt_stopped_event.set()
                     self.was_interrupted = True
@@ -171,7 +171,8 @@ class SenseVoiceWrapper:
         
             try:
                 # 循环等待时间
-                filname = self.recording_filename_queue.get(timeout=0.5)
+                filname = self.recording_filename_queue.get(timeout=0.5) # 看到没有, 这个东西.get
+                # 当这个queue中有数据就立刻返回, 如果 queue中没有数据, 就等待最多0.5秒, 然后会抛出异常.
 
                 # 再次检查录音状态
                 if self.is_recording_event.is_set():
@@ -183,7 +184,7 @@ class SenseVoiceWrapper:
                 # 转录
                 text = self.transcribe(filname)
                 self.stt_text_queue.put(text)
-                self.recording_filename_queue.task_done()
+                self.recording_filename_queue.task_done() # 又到另一个队列了
             except queue.Empty:
                 continue
 

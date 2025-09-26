@@ -237,7 +237,7 @@ class NaturalLanguageProcessing:
                 chat_system_prompt = f.read()
             print(f"{self.assistant_name}：", end='')
             response = self.llm_client.chat(user_prompt=input_text_new, system_prompt=chat_system_prompt)
-            response_merged = self._merger(response, is_printing=True)
+            response_merged = self._merger(response, is_printing=True) # 不知道为什么多了个分片的逻辑.
             for chunk in response_merged:
                 self.tts_text_queue.put(chunk)
     
@@ -276,7 +276,8 @@ class NaturalLanguageProcessing:
 
             try:
                 # 循环等待时间
-                text = self.stt_text_queue.get(timeout=0.02)
+                text = self.stt_text_queue.get(timeout=0.02) # stt_text_queue又一个队列
+                # 当这个queue中有数据就立刻返回, 如果 queue中没有数据, 就等待最多0.02秒, 然后会抛出异常.
 
                 # 再次检查录音状态
                 if self.is_recording_event.is_set():
@@ -286,8 +287,8 @@ class NaturalLanguageProcessing:
                     continue
 
                 # 处理语言
-                self._choice_mode(text)
-                self.stt_text_queue.task_done()
+                self._choice_mode(text) # 这儿开始处理文本, 因为设置了对话模式和指令模式.
+                self.stt_text_queue.task_done() # 然后把新生成的又放回去
             except queue.Empty:
                 continue
 
